@@ -1,0 +1,151 @@
+/* =====================================================================
+ * S-Tec Client Portal & Monthly Service Report — 성과관리 시스템 업무 항목(이름 · 단위 · 하루 계획) — 환산가치 금액은 가져오지 않음
+ * Designed & Developed by Rat Rae Choi
+ * ===================================================================== */
+const CATS = {
+  prev:    { n: '예방·적발', ic: '🛑', color: '#C0392B', d: '사고가 「일어나지 않게」 한 활동 — 보이지 않는 성과의 핵심' },
+  routine: { n: '일상 업무', ic: '🔁', color: '#0B1F8A', d: '매일 반복되는 기본 업무량(순찰·청소·점검·출입관리)' },
+  resp:    { n: '긴급 대응', ic: '🚨', color: '#E8750A', d: '발생한 상황에 대한 신속 대응·조치' },
+  service: { n: '고객 서비스', ic: '🤝', color: '#0E7C86', d: '고객사 요청·방문객 응대·민원 처리' },
+  improve: { n: '업무 개선', ic: '💡', color: '#7A2E8E', d: '자체 개선·제안·작업 전후 개선 실적' },
+  edu:     { n: '교육·훈련', ic: '🎓', color: '#2F6FD0', d: '법정교육·직무교육·비상훈련' },
+  quality: { n: '품질·점검', ic: '✅', color: '#1B7A34', d: '자체 품질평가·법정점검·체크리스트 이행' }
+};
+
+/* ---------- 업무 항목 ----------
+ * u: 단위 · c: 성과 영역 · p: 사업장 1일 기본 계획량(0이면 계획 없이 실적만) · v: 1단위 환산가치(원) · b: 가치 산정 근거
+ * k: 'cnt'(건·회) · 'qty'(수량) · 'amt'(금액 직접 입력, 원) · 'score'(점수 평균) · 'avg'(평균값, 낮을수록 좋음)
+ * i: 해당 산업만(없으면 전체) · per: 계획 기준 주기(d 일 · w 주 · m 월)
+ */
+const TASKS = {
+  sec: [
+    { id: 's_patrol', n: '정기 순찰', u: '회', c: 'routine', p: 6, per: 'd' },
+    { id: 's_ppl', n: '인원 출입 관리', u: '명', c: 'routine', p: 0, per: 'd' },
+    { id: 's_car', n: '차량 출입 관리', u: '대', c: 'routine', p: 0, per: 'd' },
+    { id: 's_cctv', n: 'CCTV 관제', u: '시간', c: 'routine', p: 0, per: 'd' },
+    { id: 's_weak', n: '취약지역 점검', u: '회', c: 'prev', p: 2, per: 'd' },
+    { id: 's_hazard', n: '위험요소 발견(사전 조치)', u: '건', c: 'prev', p: 0 },
+    { id: 's_weigh', n: '계근·세륜·반출입증 대조', u: '대', c: 'routine', p: 0, per: 'd', i: ['mfg', 'logi', 'energy'] },
+    { id: 's_light', n: '소등 조치', u: '건', c: 'prev', p: 0 },
+    { id: 's_pc', n: 'PC 전원 차단', u: '건', c: 'prev', p: 0 },
+    { id: 's_copier', n: '복사기·사무기기 전원 차단', u: '건', c: 'prev', p: 0 },
+    { id: 's_ac', n: '냉난방기 전원 차단', u: '건', c: 'prev', p: 0 },
+    { id: 's_lock', n: '시건(문단속) 조치', u: '건', c: 'prev', p: 0 },
+    { id: 's_leak', n: '누수 발견·조치', u: '건', c: 'prev', p: 0 },
+    { id: 's_fire', n: '화재·재난 예방 조치', u: '건', c: 'prev', p: 0 },
+    { id: 's_intrude', n: '무단침입 적발', u: '건', c: 'prev', p: 0 },
+    { id: 's_export', n: '무단 반출입 적발', u: '건', c: 'prev', p: 0, amt: true },
+    { id: 's_exerr', n: '반출입 오차 적발', u: '건', c: 'prev', p: 0, amt: true, i: ['mfg', 'logi', 'energy'] },
+    { id: 's_infosec', n: '정보유출 예방(보안 위반 적발)', u: '건', c: 'prev', p: 0 },
+    { id: 's_card', n: '출입증(IC카드) 미소지 확인', u: '건', c: 'prev', p: 0 },
+    { id: 's_phone', n: '카메라폰 보안 커버 부착', u: '건', c: 'prev', p: 0, i: ['mfg', 'energy'] },
+    { id: 's_parkviol', n: '주차위반 계도', u: '건', c: 'prev', p: 0 },
+    { id: 's_loiter', n: '배회자·거동수상자 확인', u: '건', c: 'prev', p: 0 },
+    { id: 's_lost', n: '습득물 처리', u: '건', c: 'service', p: 0, amt: true },
+    { id: 's_emerg', n: '응급환자 조치(CPR·AED·119)', u: '건', c: 'resp', p: 0 },
+    { id: 's_first', n: '평균 초동조치 시간', u: '분', c: 'resp', k: 'avg', p: 0 },
+    { id: 's_facil', n: '시설물 이상 발견·신고', u: '건', c: 'resp', p: 0 },
+    { id: 's_violence', n: '폭언·폭력 상황 대응', u: '건', c: 'resp', p: 0, i: ['hosp', 'pub', 'metro', 'embassy'] },
+    { id: 's_visit', n: '방문객 안내·등록', u: '명', c: 'service', p: 0 },
+    { id: 's_tour', n: '견학·VIP 안내', u: '명', c: 'service', p: 0 },
+    { id: 's_req', n: '고객사 요청 처리', u: '건', c: 'service', p: 0 },
+    { id: 's_report', n: '상황 보고(사건사고 보고서)', u: '건', c: 'quality', p: 0 },
+    { id: 's_imp', n: '업무 개선', u: '건', c: 'improve', p: 0 },
+    { id: 's_edu', n: '직무교육(경비업법 월 2시간)', u: '시간', c: 'edu', p: 0, per: 'm', pm: 2 },
+    { id: 's_drill', n: '비상대응 훈련', u: '회', c: 'edu', p: 0 }
+  ],
+  cln: [
+    { id: 'c_area', n: '일상 청소 면적', u: '㎡', c: 'routine', p: 0 },
+    { id: 'c_toilet', n: '화장실 점검·청소', u: '회', c: 'routine', p: 0 },
+    { id: 'c_supply', n: '화장실 소모품 보충', u: '회', c: 'routine', p: 0 },
+    { id: 'c_zone', n: '시간대별 청결 점검(오전·점심·오후)', u: '회', c: 'quality', p: 3, per: 'd' },
+    { id: 'c_trash', n: '쓰레기 수거·반출', u: 'kg', c: 'routine', p: 0 },
+    { id: 'c_recycle', n: '분리수거', u: 'kg', c: 'routine', p: 0 },
+    { id: 'c_ev', n: '승강기·에스컬레이터 청소', u: '대', c: 'routine', p: 0 },
+    { id: 'c_stair', n: '계단·비상계단 청소', u: '개층', c: 'routine', p: 0 },
+    { id: 'c_outside', n: '외곽·주차장 청소', u: '회', c: 'routine', p: 0 },
+    { id: 'c_mach', n: '바닥 기계세정', u: '㎡', c: 'routine', p: 0 },
+    { id: 'c_wax', n: '왁스 박리·코팅', u: '㎡', c: 'routine', p: 0 },
+    { id: 'c_carpet', n: '카펫 세척', u: '㎡', c: 'routine', p: 0 },
+    { id: 'c_glass', n: '유리 청소', u: '㎡', c: 'routine', p: 0 },
+    { id: 'c_weed', n: '제초·조경 정리', u: '㎡', c: 'routine', p: 0 },
+    { id: 'c_disinf', n: '소독·방역(손잡이·버튼 등)', u: '회', c: 'prev', p: 0 },
+    { id: 'c_medwaste', n: '의료폐기물 관리', u: '건', c: 'prev', p: 0, i: ['hosp'] },
+    { id: 'c_slip', n: '미끄럼·넘어짐 위험 제거', u: '건', c: 'prev', p: 0 },
+    { id: 'c_spill', n: '긴급 오염·누수 처리', u: '건', c: 'resp', p: 0 },
+    { id: 'c_snow', n: '제설·배수로 정비', u: '회', c: 'resp', p: 0 },
+    { id: 'c_req', n: '고객사 요청 작업', u: '건', c: 'service', p: 0 },
+    { id: 'c_selfqc', n: '자체 품질평가 점수', u: '점', c: 'quality', k: 'score', p: 0 },
+    { id: 'c_reclean', n: '재청소 발생(검수·고객 요청)', u: '건', c: 'quality', p: 0 },
+    { id: 'c_msds', n: 'MSDS·약품 관리 점검', u: '회', c: 'quality', p: 0 },
+    { id: 'c_imp', n: '업무 개선', u: '건', c: 'improve', p: 0 },
+    { id: 'c_edu', n: '산업안전보건교육', u: '시간', c: 'edu', p: 0, per: 'm', pm: 2 }
+  ],
+  fac: [
+    { id: 'f_daily', n: '일상 설비 순회점검', u: '회', c: 'routine', p: 2, per: 'd' },
+    { id: 'f_elec', n: '전기설비 점검', u: '건', c: 'routine', p: 0 },
+    { id: 'f_mech', n: '기계·공조 설비 점검', u: '건', c: 'routine', p: 0 },
+    { id: 'f_firechk', n: '소방설비 점검', u: '건', c: 'prev', p: 0 },
+    { id: 'f_ev', n: '승강기 점검 입회', u: '건', c: 'routine', p: 0 },
+    { id: 'f_water', n: '급배수·위생설비 점검', u: '건', c: 'routine', p: 0 },
+    { id: 'f_meter', n: '에너지 검침', u: '회', c: 'routine', p: 1, per: 'd' },
+    { id: 'f_pm', n: '예방정비(PM)', u: '건', c: 'prev', p: 0 },
+    { id: 'f_anom', n: '이상징후 사전 발견·조치', u: '건', c: 'prev', p: 0 },
+    { id: 'f_fault', n: '고장 접수·조치', u: '건', c: 'resp', p: 0 },
+    { id: 'f_resp', n: '평균 조치시간(접수→초동조치)', u: '분', c: 'resp', k: 'avg', p: 0 },
+    { id: 'f_recover', n: '평균 복구시간(장애→정상)', u: '분', c: 'resp', k: 'avg', p: 0 },
+    { id: 'f_uptime', n: '설비 정상률', u: '%', c: 'quality', k: 'score', p: 0 },
+    { id: 'f_repeat', n: '반복고장(동일 원인 재발)', u: '건', c: 'quality', p: 0 },
+    { id: 'f_repair', n: '자체 수리(외주 대체)', u: '건', c: 'improve', p: 0 },
+    { id: 'f_energy', n: '에너지 절감량', u: 'kWh', c: 'improve', p: 0 },
+    { id: 'f_gen', n: '비상발전기 시운전', u: '회', c: 'prev', p: 0 },
+    { id: 'f_legal', n: '법정검사·점검 대응', u: '건', c: 'quality', p: 0 },
+    { id: 'f_req', n: '민원·요청 처리', u: '건', c: 'service', p: 0 },
+    { id: 'f_drill', n: '소방훈련', u: '회', c: 'edu', p: 0 },
+    { id: 'f_edu', n: '안전·직무교육', u: '시간', c: 'edu', p: 0, per: 'm', pm: 2 }
+  ],
+  prk: [
+    { id: 'p_in', n: '입차 관리', u: '대', c: 'routine', p: 0 },
+    { id: 'p_out', n: '출차 관리', u: '대', c: 'routine', p: 0 },
+    { id: 'p_guide', n: '차량 유도', u: '대', c: 'service', p: 0 },
+    { id: 'p_patrol', n: '주차장 순찰', u: '회', c: 'routine', p: 4, per: 'd' },
+    { id: 'p_viol', n: '불법·장기주차 계도', u: '건', c: 'prev', p: 0 },
+    { id: 'p_hazard', n: '위험요소 발견·조치', u: '건', c: 'prev', p: 0 },
+    { id: 'p_facchk', n: '차단기·유도설비 점검', u: '회', c: 'quality', p: 1, per: 'd' },
+    { id: 'p_err', n: '입출차 오류·대기 처리', u: '건', c: 'resp', p: 0 },
+    { id: 'p_acc', n: '접촉사고 예방·처리', u: '건', c: 'resp', p: 0 },
+    { id: 'p_fee', n: '주차요금 정산', u: '원', c: 'service', k: 'amt', p: 0 },
+    { id: 'p_season', n: '정기권·등록차량 관리', u: '건', c: 'service', p: 0 },
+    { id: 'p_cs', n: '고객 응대·민원', u: '건', c: 'service', p: 0 },
+    { id: 'p_imp', n: '업무 개선', u: '건', c: 'improve', p: 0 },
+    { id: 'p_edu', n: '직무교육', u: '시간', c: 'edu', p: 0, per: 'm', pm: 2 }
+  ],
+  info: [
+    { id: 'i_visit', n: '방문객 응대', u: '명', c: 'service', p: 0 },
+    { id: 'i_call', n: '전화 응대', u: '건', c: 'service', p: 0 },
+    { id: 'i_meet', n: '회의실 예약·준비', u: '건', c: 'service', p: 0 },
+    { id: 'i_vip', n: 'VIP 의전', u: '건', c: 'service', p: 0 },
+    { id: 'i_parcel', n: '택배·우편 관리', u: '건', c: 'routine', p: 0 },
+    { id: 'i_lost', n: '분실물 처리', u: '건', c: 'service', p: 0 },
+    { id: 'i_cs', n: '민원 처리', u: '건', c: 'service', p: 0 },
+    { id: 'i_answer', n: '전화 응답률', u: '%', c: 'quality', k: 'score', p: 0 },
+    { id: 'i_cseval', n: '응대 품질 평가(친절·정확)', u: '점', c: 'quality', k: 'score', p: 0 },
+    { id: 'i_reask', n: '안내 오류·재문의', u: '건', c: 'quality', p: 0 },
+    { id: 'i_imp', n: '업무 개선', u: '건', c: 'improve', p: 0 },
+    { id: 'i_edu', n: 'CS·직무교육', u: '시간', c: 'edu', p: 0, per: 'm', pm: 2 }
+  ],
+  off: [
+    { id: 'o_doc', n: '문서·서류 처리', u: '건', c: 'routine', p: 0 },
+    { id: 'o_data', n: '자료 입력·정리', u: '건', c: 'routine', p: 0 },
+    { id: 'o_mail', n: '우편·택배 수발', u: '건', c: 'routine', p: 0 },
+    { id: 'o_supply', n: '비품·소모품 관리', u: '건', c: 'routine', p: 0 },
+    { id: 'o_call', n: '전화·내방 응대', u: '건', c: 'service', p: 0 },
+    { id: 'o_req', n: '요청사항 처리', u: '건', c: 'service', p: 0 },
+    { id: 'o_due', n: '기한 준수율', u: '%', c: 'quality', k: 'score', p: 0 },
+    { id: 'o_time', n: '평균 처리시간', u: '분', c: 'quality', k: 'avg', p: 0 },
+    { id: 'o_err', n: '오류·수정 발생', u: '건', c: 'quality', p: 0 },
+    { id: 'o_imp', n: '업무 프로세스 개선', u: '건', c: 'improve', p: 0 },
+    { id: 'o_edu', n: '직무교육', u: '시간', c: 'edu', p: 0, per: 'm', pm: 2 }
+  ]
+};
+const TASK = {}; Object.entries(TASKS).forEach(([j, a]) => a.forEach(t => { t.job = j; TASK[t.id] = t; }));

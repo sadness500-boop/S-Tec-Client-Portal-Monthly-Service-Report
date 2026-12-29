@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Rat Rae Choi"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>에스텍 월간 서비스 리포트 · 고객사 포털</title>
+<meta name="theme-color" content="#0C2350"><link rel="icon" href="icons/favicon-48.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!--CSS-->
+.cband{position:sticky;top:0;z-index:50;background:linear-gradient(100deg,#0B1757,#0B1F8A 60%,#14267e);color:#fff;border-bottom:4px solid #1B7A34}.cband div{max-width:1220px;margin:0 auto;display:flex;align-items:center;gap:11px;padding:9px 16px}.cband img{width:40px;height:40px;border-radius:10px}.cband b{display:block;font-size:15px;line-height:1.25}.cband small{opacity:.8;font-size:12px}.cband button{margin-left:auto;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700}
+#cGate{min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(1000px 520px at 15% -10%,rgba(27,122,52,.55) 0,transparent 60%),linear-gradient(160deg,#071463,#0B1F8A 60%,#13299E)}#cGate.hidden{display:none}.cbox{width:min(480px,100%);background:var(--panel);border-radius:22px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.4)}.cbox>img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.cbox .in{padding:20px 22px 22px}.cbox h1{font-size:20px;margin:0 0 4px}#cPin{font-size:26px;font-weight:800;letter-spacing:.35em;text-align:center;padding:10px}#cErr{color:var(--danger);font-size:13px;min-height:1.5em;margin:6px 0}
+.cwrap{max-width:1220px;margin:0 auto;padding:20px 14px 30px}.cfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding-top:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div id="cGate"><div class="cbox"><img id="cHero" alt="에스텍 고객사 포털"><div class="in"><h1>월간 서비스 리포트</h1><p class="hint">에스텍 담당자에게 받은 확인번호 6자리를 넣어 주세요.</p><input id="cPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="확인번호 6자리"><div id="cErr" role="alert"></div><button class="btn pri" id="cGo" style="width:100%;padding:12px;font-size:15px">리포트 보기</button></div></div></div>
+<div id="cMain" class="hidden"><header class="cband"><div><img data-ic alt=""><span><b>에스텍 고객사 포털</b><small>S-Tec Client Portal &amp; Monthly Service Report</small></span><button id="cOut" style="white-space:nowrap;flex:none" type="button">나가기</button></div></header>
+<main class="cwrap"><div id="cBody"></div><div class="cfoot"><span>© 에스텍 그룹</span><span>Designed &amp; Developed by <span class="sig">Rat Rae Choi</span></span></div></main></div>
+<div id="toast"></div><div id="busy"><div class="spin"></div><div id="busyMsg">처리 중…</div></div><div id="render"></div>
+<!--LIBS-->
+<script>/*ASSETS*/</script>
+<script>/*HF*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
