@@ -232,3 +232,33 @@ function xlHead(ws, rowNo, vals, fill = XL.head) { const r = ws.getRow(rowNo); v
 function xlRow(ws, rowNo, vals, o = {}) { const r = ws.getRow(rowNo); vals.forEach((v, i) => { const c = r.getCell(i + 1); c.value = v; c.font = { name: W_FONT, size: 10, bold: !!o.bold }; if (o.fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.fill } }; c.alignment = { vertical: 'middle', wrapText: true, horizontal: typeof v === 'number' ? 'right' : (o.center || []).includes(i) ? 'center' : 'left' }; if (typeof v === 'number') c.numFmt = Number.isInteger(v) ? '#,##0' : '#,##0.0'; xlBorder(c); }); return r; }
 function xlTitle(ws, t, sub, span) { ws.mergeCells(1, 1, 1, span); const c = ws.getCell(1, 1); c.value = t; c.font = { bold: true, size: 16, name: W_FONT, color: { argb: XL.navy } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 30; ws.mergeCells(2, 1, 2, span); const s = ws.getCell(2, 1); s.value = sub; s.font = { size: 10, name: W_FONT, color: { argb: 'FF5B6475' } }; s.alignment = { horizontal: 'center' }; }
 async function xlSave(wb, name) { wb.creator = APP.maker; wb.company = APP.org; const buf = await wb.xlsx.writeBuffer(); await download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name); }
+/* ---------- 슬라이드 흐름 배치 — 글 · 순서 · 표를 위에서부터 채우고, 들어가는 가장 큰 글자를 고릅니다 ---------- */
+function estLines(t, w, size) { return String(t || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil([...l].reduce((a, c) => a + (c.codePointAt(0) > 0x2E80 ? .98 : c === ' ' ? .32 : .58), 0) * size / 72 / Math.max(.3, w - .16))), 0); }
+const itemRows = it => it.ol ? it.ol.map((x, i) => [{ text: String(i + 1), fill: C.greenD, color: 'FFFFFF', bold: true, align: 'center' }, { text: x, fill: i % 2 ? 'F7F9FC' : 'FFFFFF' }]) : tblRows(it.table.head, it.table.rows, { align: it.table.align });
+const itemCols = (it, w) => { const c = it.ol ? [.55, w - .55] : it.table.w || it.table.head.map(() => 1), s = c.reduce((a, b) => a + b, 0); return c.map(x => x / s * w); };
+/* items: { h } 소제목 · { p, fill, bold } 글 · { ol } 순서 · { table } 표 / areas: 첫 장 자리, 그다음 장 자리 */
+function flowSlides(base, items, areas, sizes) {
+  const run = sz => {
+    const S = []; let cut = 0, k = 0, A = areas[0], y = A.y, els = [];
+    const next = () => { S.push(els); els = []; k++; A = areas[Math.min(k, areas.length - 1)]; y = A.y; }, left = () => A.y + A.h - y;
+    items.forEach((it, idx) => {
+      if (it.h) { const nx = items[idx + 1]; let need = 1.1; if (nx && (nx.table || nx.ol)) { const c = itemCols(nx, A.w); need = .55 + itemRows(nx).slice(0, 2).reduce((a, r) => a + Math.max(...r.map((z, j) => estLines(z.text, c[j], sz))) * sz * 1.32 / 72 + .16, 0); } if (left() < need && els.length) next(); els.push(T(A.x, y, A.w, .42, '■ ' + it.h, { size: Math.min(18, sz + 1), bold: true, color: C.greenD, valign: 'middle' })); y += .5; return; }
+      if (it.p) { const pad = it.fill ? .16 : .04, h = estLines(it.p, A.w - pad * 2, sz) * sz * 1.42 / 72 + pad * 2 + .06; if (left() < h && els.length) next(); if (it.fill) els.push(Rc(A.x, y, A.w, h, it.fill, { r: .06 })); els.push(T(A.x + pad, y + pad, A.w - pad * 2, h - pad * 2, it.p, { size: sz, bold: !!it.bold, color: it.color || C.ink, line: 1.18 })); y += h + .16; return; }
+      const wide = it.table && it.table.head.length > 2; if (wide && A.w < 8 && areas.length > 1) next();
+      const all = itemRows(it), head = it.table ? all.shift() : null, cw = itemCols(it, A.w), rh = r => Math.max(...r.map((c, j) => estLines(c.text, cw[j], sz))) * sz * 1.32 / 72 + .16;
+      let part = [], hs = [], used = 0; const open = () => { part = head ? [head] : []; hs = head ? [rh(head)] : []; used = hs[0] || 0; }, close = () => { if (part.length > (head ? 1 : 0)) { els.push(Tb(A.x, y, A.w, part, cw, { size: sz, rowH: hs })); y += used + .18; } };
+      open(); all.forEach(r => { const h = rh(r); if (left() < used + h && (part.length > (head ? 1 : 0) || els.length)) { if (part.length > (head ? 1 : 0)) cut++; close(); next(); open(); } part.push(r); hs.push(h); used += h; }); close();
+    });
+    S.push(els); S.cost = S.length + cut * .5; return S;
+  };
+  let best = null; for (const sz of sizes) { const S = run(sz); if (!best || S.cost < best.cost) best = S; }
+  return best.filter(e => e.length).map((e, i) => base(i).concat(e));
+}
+const FULL_AREA = { x: .45, y: 1.15, w: 12.45, h: 5.75 };
+/* ---------- 같은 내용을 Word · PPT · PDF로 저장 — kind: docx | pptx | pdf | all(세 형식을 ZIP 하나로) ---------- */
+async function saveAs3(kind, nm, blocks, slides) {
+  const mk = { docx: async () => packDocx(blocksToDocx(blocks()), nm), pptx: async () => slidesToPptx(slides(), nm), pdf: async () => blocksToPdf(blocks(), nm) };
+  if (kind !== 'all') return download(await mk[kind](), `${nm}.${kind}`);
+  const zip = new JSZip(); for (const k of ['docx', 'pptx', 'pdf']) zip.file(`${nm}.${k}`, await mk[k]());
+  await download(await zip.generateAsync({ type: 'blob' }), `${nm}_Word_PPT_PDF.zip`);
+}

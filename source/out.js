@@ -1,5 +1,5 @@
 /* =====================================================================
- * 내부용 출력 — 🔒 내부 검토본(Word) · 📦 12개월 실적 묶음(Word · PDF · PPT) · 📊 월별 실적표(엑셀)
+ * 내부용 출력 — 🔒 내부 검토본(Word · PPT · PDF) · 📦 12개월 실적 묶음(Word · PDF · PPT) · 📊 월별 실적표(엑셀)
  * Designed & Developed by Rat Rae Choi
  * ===================================================================== */
 async function outRun(fn, ok) { busy(true, '문서를 만드는 중…'); try { await fn(); toast(ok || '문서를 만들었습니다'); } catch (e) { console.error(e); toast('만들지 못했습니다: ' + (e.message || e), 4500); } finally { busy(false); } }
@@ -17,7 +17,20 @@ function innerBlocks(r) {
     { k: 'h', t: '5. 연동 상태' }, { k: 'table', head: ['프로그램', '상태', '자료'], w: [2, 1.4, 3], align: ['', 'c', ''], rows: Object.entries(LINKS).map(([c, L]) => { const x = (r.src || {})[c] || {}; return [L.n, x.on ? '연결' : x.err || '자료 없음', L.get.replace(/ → .*/, '')]; }) },
     { k: 'h', t: '6. 내부 메모' }, { k: 'p', t: r.memo || '-' }];
 }
-const outInner = r => outRun(async () => { const s = SITE[r.site] || {}, nm = `${r.ym.replace('-', '')}_${safeName(s.name)}_내부검토본_대외비`; await download(await packDocx(blocksToDocx(innerBlocks(r)), nm), nm + '.docx'); });
+function innerSlides(r) {
+  const s = SITE[r.site] || {}, d = r.d, S = [], sub = `${s.name} · 대외비`, cut = (t, n) => { t = String(t || '-'); return t.length > n ? t.slice(0, n - 1) + '…' : t; }, yn = x => x.on === false ? '비공개' : '공개'; let no = 1;
+  const c = repSlides(pubOf(r))[0]; c.filter(e => e.t === 'text' && /월간 서비스 리포트/.test(e.text) && /\n/.test(e.text)).forEach(e => { e.text = '월간 리포트\n내부 검토본'; }); c.push(T(1.0, 4.6, 4.9, .4, '대외비 — 고객사에 전달하지 마세요', { size: 13, bold: true, color: 'FFD7D2' })); S.push(c);
+  const A = slaOf(d, r.on), hid = SECS.filter(([k]) => r.on[k] === false).map(x => x[2]), off = a => a.filter(x => x.on === false).length, it = [];
+  const add = (h, head, rows, w, none) => { it.push({ h }); it.push(rows.length ? { table: { head, rows, w } } : { p: none, fill: 'EEF7F1' }); };
+  add('1. 상태와 비공개 내용', ['구분', '내용'], [['상태', `${ST[r.st][0]}${r.rv ? ` (제${r.rv}판)` : ''}`], ['작성 · 승인', `${r.by || '-'} · ${r.okBy || '-'}`], ['서비스 이행률', A.v == null ? '-' : `${pct(+A.v.toFixed(1))} (${slaGrade(A.v)[0]})`], ['비공개로 둔 항목', hid.join(', ') || '없음(항목 전체 공개)'], ['비공개로 둔 세부 내용', `업무 ${off(d.work.rows)}개 · 사건 ${off(d.inc)}건 · 요청 ${off(d.vox)}건`], ['법률 대응 사안', `${d.lawN || 0}건 — 검토 내용은 법률 대응 시스템에서 확인`], ['내부 메모', cut(r.memo, 260)]], [3, 9.45]);
+  add('2. 공개 전 점검', ['구분', '위치', '내용'], precheck(r).map(x => [x.lv === 'block' ? '고쳐야 함' : '확인', x.w, cut(x.t, 130)]), [1.5, 2.3, 8.65], '남은 점검 항목이 없습니다.');
+  add('3. 고객 불만처리 접수', ['접수일', '분류', '원문', '공개 문구 · 처리', '공개'], d.vox.filter(x => x.src === 'stcr').map(x => [fmtDs(x.d).slice(5), cut(x.t, 40), cut(x.ref, 120), cut(x.a, 100), yn(x)]), [1.1, 2.5, 4.5, 3.25, 1.1], '이 달에 접수된 불만이 없습니다.');
+  add('4. 사건 · 사고', ['일자', '등급', '내용', '조치', '법률 시기 겹침', '공개'], d.inc.map(x => [fmtDs(x.d).slice(5), G_N[x.g], cut(x.t, 100), cut(x.a, 100), x.legal ? '예' : '-', yn(x)]), [1.1, 1, 4.25, 3.35, 1.65, 1.1], '이 달에 등록된 사건 · 사고가 없습니다.');
+  add('5. 연동 상태', ['프로그램', '상태', '자료'], Object.entries(LINKS).map(([c2, L]) => { const x = (r.src || {})[c2] || {}; return [L.n, x.on ? '연결' : x.err || '자료 없음', L.get.replace(/ → .*/, '')]; }), [3.6, 2.2, 6.65], '-');
+  flowSlides(() => slideBase('리포트 내부 검토본', ++no, sub), it, [FULL_AREA], [15, 14, 13]).forEach(x => S.push(x));
+  return S;
+}
+const outInner = (r, kind) => outRun(() => { const s = SITE[r.site] || {}; return saveAs3(kind || 'docx', `${r.ym.replace('-', '')}_${safeName(s.name)}_내부검토본_대외비`, () => innerBlocks(r), () => innerSlides(r)); });
 
 /* ---------- 12개월 묶음 ---------- */
 function yearRows(R) { return R.map(r => { const P = r.pub || pubOf(r), A = P.parts.map(x => x.v); return { r, P, ym: r.ym, sla: P.sla, A, hc: (P.staff || {}).hc, tbm: (P.safe || {}).tbmN, inc: P.inc ? P.inc.length : null, vox: P.vox ? P.vox.length : null, done: P.vox ? P.vox.filter(x => x.st === 'done').length : null, gate: (P.gate || {}).n, sat: (P.work || {}).qc }; }); }
@@ -43,7 +56,7 @@ function bundleSlides(s, R) {
   if (W.length) S.push(slideBase('3. 업무 항목별 누계', ++no, s.name).concat([Tb(.45, 1.15, 12.45, tblRows(['분야', '업무', '누계 실적', '기록한 달'], W.slice(0, 13).map(x => [x.j, x.n, `${nf(x.act, 1)}${x.u}`, `${x.c}개월`]), { align: ['c', '', 'r', 'c'] }), [1.6, 6.05, 2.6, 2.2], { size: 12 })]));
   return S;
 }
-const outBundle = (s, R, k) => outRun(async () => { const nm = `${R[0].ym.replace('-', '')}-${R[R.length - 1].ym.replace('-', '')}_${safeName(s.name)}_서비스운영실적`; if (k === 'pptx') await download(await slidesToPptx(bundleSlides(s, R), nm), nm + '.pptx'); else if (k === 'docx') await download(await packDocx(blocksToDocx(bundleBlocks(s, R)), nm), nm + '.docx'); else await download(await blocksToPdf(bundleBlocks(s, R), nm), nm + '.pdf'); });
+const outBundle = (s, R, k) => outRun(() => saveAs3(k, `${R[0].ym.replace('-', '')}-${R[R.length - 1].ym.replace('-', '')}_${safeName(s.name)}_서비스운영실적`, () => bundleBlocks(s, R), () => bundleSlides(s, R)));
 const outYearXlsx = (s, R) => outRun(async () => {
   const Y = yearRows(R), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('월별 실적'), H = ['월', '서비스 이행률(%)', '출근율(%)', '업무 수행률(%)', '안전 이행률(%)', '요청 처리율(%)', '사건 조치율(%)', '운영 인원', 'TBM(회)', '출입(건)', '사건(건)', '요청(건)', '요청 완료(건)', '만족도(5점)'];
   xlTitle(ws, `월별 서비스 실적 — ${s.name}`, `${siteOrgLabel(s)} · ${ymLabel(R[0].ym)} ~ ${ymLabel(R[R.length - 1].ym)} · 승인 · 공개한 리포트 기준`, H.length); xlHead(ws, 4, H, XL.navy);

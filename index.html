@@ -3643,7 +3643,7 @@ const APP = {
   name: 'S-Tec Client Portal & Monthly Service Report',
   ko: '고객사 포털·월간 서비스 리포트',
   code: 'stcp',
-  version: 'v1.0.0',
+  version: 'v1.0.1',
   build: '2026-12-30',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/',
   clientUrl: 'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/client.html',
@@ -4776,6 +4776,37 @@ function xlHead(ws, rowNo, vals, fill = XL.head) { const r = ws.getRow(rowNo); v
 function xlRow(ws, rowNo, vals, o = {}) { const r = ws.getRow(rowNo); vals.forEach((v, i) => { const c = r.getCell(i + 1); c.value = v; c.font = { name: W_FONT, size: 10, bold: !!o.bold }; if (o.fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.fill } }; c.alignment = { vertical: 'middle', wrapText: true, horizontal: typeof v === 'number' ? 'right' : (o.center || []).includes(i) ? 'center' : 'left' }; if (typeof v === 'number') c.numFmt = Number.isInteger(v) ? '#,##0' : '#,##0.0'; xlBorder(c); }); return r; }
 function xlTitle(ws, t, sub, span) { ws.mergeCells(1, 1, 1, span); const c = ws.getCell(1, 1); c.value = t; c.font = { bold: true, size: 16, name: W_FONT, color: { argb: XL.navy } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 30; ws.mergeCells(2, 1, 2, span); const s = ws.getCell(2, 1); s.value = sub; s.font = { size: 10, name: W_FONT, color: { argb: 'FF5B6475' } }; s.alignment = { horizontal: 'center' }; }
 async function xlSave(wb, name) { wb.creator = APP.maker; wb.company = APP.org; const buf = await wb.xlsx.writeBuffer(); await download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name); }
+/* ---------- 슬라이드 흐름 배치 — 글 · 순서 · 표를 위에서부터 채우고, 들어가는 가장 큰 글자를 고릅니다 ---------- */
+function estLines(t, w, size) { return String(t || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil([...l].reduce((a, c) => a + (c.codePointAt(0) > 0x2E80 ? .98 : c === ' ' ? .32 : .58), 0) * size / 72 / Math.max(.3, w - .16))), 0); }
+const itemRows = it => it.ol ? it.ol.map((x, i) => [{ text: String(i + 1), fill: C.greenD, color: 'FFFFFF', bold: true, align: 'center' }, { text: x, fill: i % 2 ? 'F7F9FC' : 'FFFFFF' }]) : tblRows(it.table.head, it.table.rows, { align: it.table.align });
+const itemCols = (it, w) => { const c = it.ol ? [.55, w - .55] : it.table.w || it.table.head.map(() => 1), s = c.reduce((a, b) => a + b, 0); return c.map(x => x / s * w); };
+/* items: { h } 소제목 · { p, fill, bold } 글 · { ol } 순서 · { table } 표 / areas: 첫 장 자리, 그다음 장 자리 */
+function flowSlides(base, items, areas, sizes) {
+  const run = sz => {
+    const S = []; let cut = 0, k = 0, A = areas[0], y = A.y, els = [];
+    const next = () => { S.push(els); els = []; k++; A = areas[Math.min(k, areas.length - 1)]; y = A.y; }, left = () => A.y + A.h - y;
+    items.forEach((it, idx) => {
+      if (it.h) { const nx = items[idx + 1]; let need = 1.1; if (nx && (nx.table || nx.ol)) { const c = itemCols(nx, A.w); need = .55 + itemRows(nx).slice(0, 2).reduce((a, r) => a + Math.max(...r.map((z, j) => estLines(z.text, c[j], sz))) * sz * 1.32 / 72 + .16, 0); } if (left() < need && els.length) next(); els.push(T(A.x, y, A.w, .42, '■ ' + it.h, { size: Math.min(18, sz + 1), bold: true, color: C.greenD, valign: 'middle' })); y += .5; return; }
+      if (it.p) { const pad = it.fill ? .16 : .04, h = estLines(it.p, A.w - pad * 2, sz) * sz * 1.42 / 72 + pad * 2 + .06; if (left() < h && els.length) next(); if (it.fill) els.push(Rc(A.x, y, A.w, h, it.fill, { r: .06 })); els.push(T(A.x + pad, y + pad, A.w - pad * 2, h - pad * 2, it.p, { size: sz, bold: !!it.bold, color: it.color || C.ink, line: 1.18 })); y += h + .16; return; }
+      const wide = it.table && it.table.head.length > 2; if (wide && A.w < 8 && areas.length > 1) next();
+      const all = itemRows(it), head = it.table ? all.shift() : null, cw = itemCols(it, A.w), rh = r => Math.max(...r.map((c, j) => estLines(c.text, cw[j], sz))) * sz * 1.32 / 72 + .16;
+      let part = [], hs = [], used = 0; const open = () => { part = head ? [head] : []; hs = head ? [rh(head)] : []; used = hs[0] || 0; }, close = () => { if (part.length > (head ? 1 : 0)) { els.push(Tb(A.x, y, A.w, part, cw, { size: sz, rowH: hs })); y += used + .18; } };
+      open(); all.forEach(r => { const h = rh(r); if (left() < used + h && (part.length > (head ? 1 : 0) || els.length)) { if (part.length > (head ? 1 : 0)) cut++; close(); next(); open(); } part.push(r); hs.push(h); used += h; }); close();
+    });
+    S.push(els); S.cost = S.length + cut * .5; return S;
+  };
+  let best = null; for (const sz of sizes) { const S = run(sz); if (!best || S.cost < best.cost) best = S; }
+  return best.filter(e => e.length).map((e, i) => base(i).concat(e));
+}
+const FULL_AREA = { x: .45, y: 1.15, w: 12.45, h: 5.75 };
+/* ---------- 같은 내용을 Word · PPT · PDF로 저장 — kind: docx | pptx | pdf | all(세 형식을 ZIP 하나로) ---------- */
+async function saveAs3(kind, nm, blocks, slides) {
+  const mk = { docx: async () => packDocx(blocksToDocx(blocks()), nm), pptx: async () => slidesToPptx(slides(), nm), pdf: async () => blocksToPdf(blocks(), nm) };
+  if (kind !== 'all') return download(await mk[kind](), `${nm}.${kind}`);
+  const zip = new JSZip(); for (const k of ['docx', 'pptx', 'pdf']) zip.file(`${nm}.${k}`, await mk[k]());
+  await download(await zip.generateAsync({ type: 'blob' }), `${nm}_Word_PPT_PDF.zip`);
+}
+
 /* =====================================================================
  * 월간 서비스 리포트 문서 — 공개본(pub) 하나로 Word · PDF · PPT를 똑같이 만듦(메인 프로그램 · 고객사 화면 공용)
  *  Word · PDF는 에스텍 표준 머리글(「The Best Choice」)·바닥글(쪽번호 · 제작자 서명)을 씁니다.
@@ -4841,9 +4872,7 @@ function repSlides(P) {
 async function outPub(P, kind) {
   const nm = pubName(P); busy(true, '리포트를 만드는 중…');
   try {
-    if (kind === 'docx') await download(await packDocx(blocksToDocx(repBlocks(P)), nm), nm + '.docx');
-    else if (kind === 'pptx') await download(await slidesToPptx(repSlides(P), nm), nm + '.pptx');
-    else await download(await blocksToPdf(repBlocks(P), nm), nm + '.pdf');
+    await saveAs3(kind, nm, () => repBlocks(P), () => repSlides(P));
     toast('리포트를 만들었습니다');
   } catch (e) { console.error(e); toast('만들지 못했습니다: ' + (e.message || e), 4500); } finally { busy(false); }
 }
@@ -4887,7 +4916,7 @@ function renderPortal(host, X) {
     <div class="phead"><div><small>${esc(X.company || '')}${X.label ? ' · ' + esc(X.label) + '님' : ''}</small><h1>${esc(sn)}</h1><span>${P ? esc(P.site.org) + ' 운영 · ' + esc(P.site.jobs.join(' · ')) : ''}</span></div>
       <div class="psel">${X.sites.length > 1 ? `<select data-ps aria-label="사업장">${X.sites.map(s => `<option value="${esc(s.k)}" ${s.k === PV.site ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select>` : ''}${reps.length ? `<select data-pm aria-label="월">${reps.map(r => `<option value="${r.ym}" ${r.ym === PV.ym ? 'selected' : ''}>${ymLabelP(r.ym)}</option>`).join('')}</select>` : ''}</div></div>
     <nav class="subtabs ptabs">${TB.map(([k, n]) => `<button type="button" data-pt="${k}" aria-pressed="${PV.tab === k}">${n}</button>`).join('')}</nav>
-    ${P && ['sum', 'body'].includes(PV.tab) ? `<div class="pact"><button class="btn" data-pd="pdf">⬇ PDF</button><button class="btn" data-pd="docx">⬇ Word</button><button class="btn" data-pd="pptx">⬇ PPT</button><span class="hint">제${cur.rv}판 · ${kstDay(cur.pub_at)} 공개</span>${ack ? '<span class="pill" style="--c:#1B7A34">✔ 확인함</span>' : '<button class="btn pri" data-ack>✔ 리포트 확인</button>'}</div>` : ''}
+    ${P && ['sum', 'body'].includes(PV.tab) ? `<div class="pact"><button class="btn" data-pd="docx">⬇ Word</button><button class="btn" data-pd="pptx">⬇ PPT</button><button class="btn" data-pd="pdf">⬇ PDF</button><button class="btn" data-pd="all">📦 한 번에</button><span class="hint">제${cur.rv}판 · ${kstDay(cur.pub_at)} 공개</span>${ack ? '<span class="pill" style="--c:#1B7A34">✔ 확인함</span>' : '<button class="btn pri" data-ack>✔ 리포트 확인</button>'}</div>` : ''}
     <div id="pvBody">${PV.tab === 'sum' ? (P ? portalSum(P) : none) : PV.tab === 'body' ? (P ? portalBody(P) : none) : PV.tab === 'req' ? portalReq(rq) : PV.tab === 'sat' ? (P ? portalSat(sat) : none) : portalOld(reps, X)}</div>
     ${P && (P.by.name || P.by.tel) ? `<p class="pfoot">담당 ${esc([P.by.org, P.by.title, P.by.name].filter(Boolean).join(' '))}${P.by.tel ? ` · <a href="tel:${esc(P.by.tel)}">${esc(P.by.tel)}</a>` : ''}</p>` : ''}</div>`;
   const re = () => renderPortal(host, X), q = s => host.querySelector(s);
@@ -4911,7 +4940,7 @@ function portalSat(s) {
 function portalOld(reps) { return pCard('📚', '지난 리포트', reps.length ? `<div class="cards2">${reps.map(r => `<button type="button" class="pold" data-po="${r.ym}"><b>${ymLabelP(r.ym)}</b><span>서비스 이행률 ${r.pub.sla == null ? '-' : pct(r.pub.sla)}</span><small>제${r.rv}판 · ${kstDay(r.pub_at)} 공개</small></button>`).join('')}</div>` : '<div class="empty">공개된 리포트가 없습니다</div>'); }
 
 /* =====================================================================
- * 내부용 출력 — 🔒 내부 검토본(Word) · 📦 12개월 실적 묶음(Word · PDF · PPT) · 📊 월별 실적표(엑셀)
+ * 내부용 출력 — 🔒 내부 검토본(Word · PPT · PDF) · 📦 12개월 실적 묶음(Word · PDF · PPT) · 📊 월별 실적표(엑셀)
  * Designed & Developed by Rat Rae Choi
  * ===================================================================== */
 async function outRun(fn, ok) { busy(true, '문서를 만드는 중…'); try { await fn(); toast(ok || '문서를 만들었습니다'); } catch (e) { console.error(e); toast('만들지 못했습니다: ' + (e.message || e), 4500); } finally { busy(false); } }
@@ -4929,7 +4958,20 @@ function innerBlocks(r) {
     { k: 'h', t: '5. 연동 상태' }, { k: 'table', head: ['프로그램', '상태', '자료'], w: [2, 1.4, 3], align: ['', 'c', ''], rows: Object.entries(LINKS).map(([c, L]) => { const x = (r.src || {})[c] || {}; return [L.n, x.on ? '연결' : x.err || '자료 없음', L.get.replace(/ → .*/, '')]; }) },
     { k: 'h', t: '6. 내부 메모' }, { k: 'p', t: r.memo || '-' }];
 }
-const outInner = r => outRun(async () => { const s = SITE[r.site] || {}, nm = `${r.ym.replace('-', '')}_${safeName(s.name)}_내부검토본_대외비`; await download(await packDocx(blocksToDocx(innerBlocks(r)), nm), nm + '.docx'); });
+function innerSlides(r) {
+  const s = SITE[r.site] || {}, d = r.d, S = [], sub = `${s.name} · 대외비`, cut = (t, n) => { t = String(t || '-'); return t.length > n ? t.slice(0, n - 1) + '…' : t; }, yn = x => x.on === false ? '비공개' : '공개'; let no = 1;
+  const c = repSlides(pubOf(r))[0]; c.filter(e => e.t === 'text' && /월간 서비스 리포트/.test(e.text) && /\n/.test(e.text)).forEach(e => { e.text = '월간 리포트\n내부 검토본'; }); c.push(T(1.0, 4.6, 4.9, .4, '대외비 — 고객사에 전달하지 마세요', { size: 13, bold: true, color: 'FFD7D2' })); S.push(c);
+  const A = slaOf(d, r.on), hid = SECS.filter(([k]) => r.on[k] === false).map(x => x[2]), off = a => a.filter(x => x.on === false).length, it = [];
+  const add = (h, head, rows, w, none) => { it.push({ h }); it.push(rows.length ? { table: { head, rows, w } } : { p: none, fill: 'EEF7F1' }); };
+  add('1. 상태와 비공개 내용', ['구분', '내용'], [['상태', `${ST[r.st][0]}${r.rv ? ` (제${r.rv}판)` : ''}`], ['작성 · 승인', `${r.by || '-'} · ${r.okBy || '-'}`], ['서비스 이행률', A.v == null ? '-' : `${pct(+A.v.toFixed(1))} (${slaGrade(A.v)[0]})`], ['비공개로 둔 항목', hid.join(', ') || '없음(항목 전체 공개)'], ['비공개로 둔 세부 내용', `업무 ${off(d.work.rows)}개 · 사건 ${off(d.inc)}건 · 요청 ${off(d.vox)}건`], ['법률 대응 사안', `${d.lawN || 0}건 — 검토 내용은 법률 대응 시스템에서 확인`], ['내부 메모', cut(r.memo, 260)]], [3, 9.45]);
+  add('2. 공개 전 점검', ['구분', '위치', '내용'], precheck(r).map(x => [x.lv === 'block' ? '고쳐야 함' : '확인', x.w, cut(x.t, 130)]), [1.5, 2.3, 8.65], '남은 점검 항목이 없습니다.');
+  add('3. 고객 불만처리 접수', ['접수일', '분류', '원문', '공개 문구 · 처리', '공개'], d.vox.filter(x => x.src === 'stcr').map(x => [fmtDs(x.d).slice(5), cut(x.t, 40), cut(x.ref, 120), cut(x.a, 100), yn(x)]), [1.1, 2.5, 4.5, 3.25, 1.1], '이 달에 접수된 불만이 없습니다.');
+  add('4. 사건 · 사고', ['일자', '등급', '내용', '조치', '법률 시기 겹침', '공개'], d.inc.map(x => [fmtDs(x.d).slice(5), G_N[x.g], cut(x.t, 100), cut(x.a, 100), x.legal ? '예' : '-', yn(x)]), [1.1, 1, 4.25, 3.35, 1.65, 1.1], '이 달에 등록된 사건 · 사고가 없습니다.');
+  add('5. 연동 상태', ['프로그램', '상태', '자료'], Object.entries(LINKS).map(([c2, L]) => { const x = (r.src || {})[c2] || {}; return [L.n, x.on ? '연결' : x.err || '자료 없음', L.get.replace(/ → .*/, '')]; }), [3.6, 2.2, 6.65], '-');
+  flowSlides(() => slideBase('리포트 내부 검토본', ++no, sub), it, [FULL_AREA], [15, 14, 13]).forEach(x => S.push(x));
+  return S;
+}
+const outInner = (r, kind) => outRun(() => { const s = SITE[r.site] || {}; return saveAs3(kind || 'docx', `${r.ym.replace('-', '')}_${safeName(s.name)}_내부검토본_대외비`, () => innerBlocks(r), () => innerSlides(r)); });
 
 /* ---------- 12개월 묶음 ---------- */
 function yearRows(R) { return R.map(r => { const P = r.pub || pubOf(r), A = P.parts.map(x => x.v); return { r, P, ym: r.ym, sla: P.sla, A, hc: (P.staff || {}).hc, tbm: (P.safe || {}).tbmN, inc: P.inc ? P.inc.length : null, vox: P.vox ? P.vox.length : null, done: P.vox ? P.vox.filter(x => x.st === 'done').length : null, gate: (P.gate || {}).n, sat: (P.work || {}).qc }; }); }
@@ -4955,7 +4997,7 @@ function bundleSlides(s, R) {
   if (W.length) S.push(slideBase('3. 업무 항목별 누계', ++no, s.name).concat([Tb(.45, 1.15, 12.45, tblRows(['분야', '업무', '누계 실적', '기록한 달'], W.slice(0, 13).map(x => [x.j, x.n, `${nf(x.act, 1)}${x.u}`, `${x.c}개월`]), { align: ['c', '', 'r', 'c'] }), [1.6, 6.05, 2.6, 2.2], { size: 12 })]));
   return S;
 }
-const outBundle = (s, R, k) => outRun(async () => { const nm = `${R[0].ym.replace('-', '')}-${R[R.length - 1].ym.replace('-', '')}_${safeName(s.name)}_서비스운영실적`; if (k === 'pptx') await download(await slidesToPptx(bundleSlides(s, R), nm), nm + '.pptx'); else if (k === 'docx') await download(await packDocx(blocksToDocx(bundleBlocks(s, R)), nm), nm + '.docx'); else await download(await blocksToPdf(bundleBlocks(s, R), nm), nm + '.pdf'); });
+const outBundle = (s, R, k) => outRun(() => saveAs3(k, `${R[0].ym.replace('-', '')}-${R[R.length - 1].ym.replace('-', '')}_${safeName(s.name)}_서비스운영실적`, () => bundleBlocks(s, R), () => bundleSlides(s, R)));
 const outYearXlsx = (s, R) => outRun(async () => {
   const Y = yearRows(R), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('월별 실적'), H = ['월', '서비스 이행률(%)', '출근율(%)', '업무 수행률(%)', '안전 이행률(%)', '요청 처리율(%)', '사건 조치율(%)', '운영 인원', 'TBM(회)', '출입(건)', '사건(건)', '요청(건)', '요청 완료(건)', '만족도(5점)'];
   xlTitle(ws, `월별 서비스 실적 — ${s.name}`, `${siteOrgLabel(s)} · ${ymLabel(R[0].ym)} ~ ${ymLabel(R[R.length - 1].ym)} · 승인 · 공개한 리포트 기준`, H.length); xlHead(ws, 4, H, XL.navy);
@@ -5092,7 +5134,7 @@ RENDER.rep = function () {
       ${r.st === 'rev' ? `<label class="chk"><input type="checkbox" id="rSure"> 점검 항목과 공개 문구를 확인했습니다</label><button class="btn pri w" data-act="ok" ${ro || bl ? 'disabled' : ''}>✔ 승인</button><button class="btn w" data-act="draft">작성자에게 되돌리기</button>` : ''}
       ${r.st === 'ok' ? `<button class="btn pri w" data-act="pub" ${ro ? 'disabled' : ''}>🌐 고객사 포털에 공개</button><button class="btn w" data-act="draft">승인 취소하고 고치기</button>` : ''}
       ${r.st === 'pub' ? `<p class="hint" style="margin-top:0">제${r.rv}판을 ${esc(r.pubBy || '')} ${kstDT(r.pubAt)}에 공개했습니다.</p><button class="btn w warn" data-act="unpub">공개 취소</button>` : r.pub ? '<p class="hint">고객사에는 이전에 공개한 판이 그대로 보입니다.</p>' : ''}
-      <hr><button class="btn w" id="rPv">👁 고객사 화면으로 보기</button><div class="row dl"><button class="btn bf" data-dl="pdf">PDF</button><button class="btn bw" data-dl="docx">Word</button><button class="btn bp" data-dl="pptx">PPT</button></div><button class="btn w" id="rInner">🔒 내부 검토본 (Word)</button>${r.st !== 'pub' && !r.pub ? `<button class="btn w warn" id="rDel">리포트 삭제</button>` : ''}
+      <hr><button class="btn w" id="rPv">👁 고객사 화면으로 보기</button><h3 class="ph3">⬇ 월간 서비스 리포트 저장</h3><div class="row dl"><button class="btn bw" data-dl="docx">Word</button><button class="btn bp" data-dl="pptx">PPT</button><button class="btn bf" data-dl="pdf">PDF</button></div><button class="btn w" data-dl="all">📦 세 형식 한 번에 (ZIP)</button><h3 class="ph3">🔒 내부 검토본 저장 <small class="mini">고객사 전달 금지</small></h3><div class="row dl"><button class="btn bw" data-in="docx">Word</button><button class="btn bp" data-in="pptx">PPT</button><button class="btn bf" data-in="pdf">PDF</button></div>${r.st !== 'pub' && !r.pub ? `<button class="btn w warn" id="rDel">리포트 삭제</button>` : ''}
       <label class="field" style="margin-top:10px"><span class="mini">내부 메모(고객사에 나가지 않음)</span><textarea id="rMemo" rows="3">${esc(r.memo || '')}</textarea></label>
       <details class="refd"><summary>변경 이력 ${r.log.length}건</summary>${r.log.slice().reverse().slice(0, 15).map(x => `<div class="mini">${kstDT(x.at)} ${esc(x.by)} · ${({ new: '만듦', edit: '고침', sync: '연동', rev: '검토 요청', ok: '승인', pub: '공개', unpub: '공개 취소', draft: '되돌림' })[x.act] || x.act}</div>`).join('')}</details>
     </div></div>
@@ -5124,7 +5166,7 @@ function bindRep(host, r) {
   qa('[data-ladd]').forEach(b => b.onclick = () => { const td = today(), dd = inYm(td, r.ym) ? td : ymRange(r.ym).to; d[b.dataset.ladd].push(b.dataset.ladd === 'inc' ? { id: 'm_' + uid(), src: 'man', d: dd, g: 'C', t: '', a: '', st: 'prog', on: true } : { id: 'm_' + uid(), src: 'man', d: dd, t: '', a: '', st: 'new', dd: '', on: true }); save(true); });
   q('#rMsg').onclick = () => { delete r.man.msg; save(true); };
   q('#rSync').onclick = async () => { const x = await syncRep(r); if (x.n) save(true, 'sync'); else RENDER.rep(); toast(x.n ? `${x.n}개 칸이 바뀌었습니다` : '새로 들어온 자료가 없습니다'); };
-  q('#rLink').onclick = () => setTab('link'); q('#rPv').onclick = () => setTab('pv'); q('#rInner').onclick = () => outInner(r);
+  q('#rLink').onclick = () => setTab('link'); q('#rPv').onclick = () => setTab('pv'); qa('[data-in]').forEach(b => b.onclick = () => outInner(r, b.dataset.in));
   q('#rMemo').onchange = e => { r.memo = e.target.value; putRep(r, 'edit'); toast('메모를 저장했습니다'); };
   qa('[data-dl]').forEach(b => b.onclick = () => { if (precheck(r).some(x => x.lv === 'block')) return toast('「공개 전 점검」의 빨간 항목을 먼저 고쳐 주세요'); outPub(pubOf(r), b.dataset.dl); });
   if (q('#rDel')) q('#rDel').onclick = () => { if (roBlock(r.site) || !confirmBox('이 리포트를 삭제할까요? 연동 원본은 그대로 남습니다.')) return; delete CP.rep[r.id]; saveCP(); queueShare(r.id, true); toast('삭제했습니다'); renderHeroStats(); RENDER.rep(); };
@@ -5241,7 +5283,7 @@ RENDER.arc = function () {
   const to = curYm(), all = Array.from({ length: 12 }, (_, i) => ymAdd(to, i - 11)), R = all.map(m => getRep(s.key, m)), have = R.filter(Boolean), okR = have.filter(r => ['ok', 'pub'].includes(r.st));
   host.innerHTML = siteBarHtml() + `<div class="card" style="--c:#0B1F8A"><h2>📚 ${ymLabel(all[0])} ~ ${ymLabel(to)} <span class="r">승인 · 공개 ${okR.length}건 / 12개월</span></h2><div class="body"><div class="mon">${all.map((m, i) => { const r = R[i], v = r ? slaOf(r.d, r.on).v : null; return `<button type="button" data-m="${m}"><small>${m.slice(0, 4)}</small><b>${+m.slice(5)}월</b>${stPill(r ? r.st : 'none')}<span>${v == null ? '-' : pct(+v.toFixed(1))}</span></button>`; }).join('')}</div>
     ${okR.length > 1 ? '<div class="chartbox" style="height:230px;margin-top:12px"><canvas id="arcC"></canvas></div>' : ''}</div></div>
-  <div class="rgrid"><div class="rcard" style="--c:#0B1F8A"><h3>📦 서비스 실적 묶음</h3><p>승인 · 공개한 리포트 ${okR.length}건의 월별 이행률 · 인력 · 안전 · 요청 처리 실적을 한 문서로 만듭니다. 재계약 협의 자료로 씁니다.</p><div class="row"><button class="btn bw" data-bd="docx">Word</button><button class="btn bf" data-bd="pdf">PDF</button><button class="btn bp" data-bd="pptx">PPT</button></div></div>
+  <div class="rgrid"><div class="rcard" style="--c:#0B1F8A"><h3>📦 서비스 실적 묶음</h3><p>승인 · 공개한 리포트 ${okR.length}건의 월별 이행률 · 인력 · 안전 · 요청 처리 실적을 한 문서로 만듭니다. 재계약 협의 자료로 씁니다.</p><div class="row"><button class="btn bw" data-bd="docx">Word</button><button class="btn bp" data-bd="pptx">PPT</button><button class="btn bf" data-bd="pdf">PDF</button><button class="btn" data-bd="all" style="background:#0B1F8A">3종 ZIP</button></div></div>
     <div class="rcard" style="--c:#1D6F42"><h3>📊 월별 실적표</h3><p>12개월 지표를 엑셀 한 장으로 받습니다. 업무 항목별 실적 시트가 함께 들어갑니다.</p><div class="row"><button class="btn bx" id="arX">엑셀</button></div></div>
     <div class="rcard" style="--c:#7A2E8E"><h3>📑 제안서 제작시스템으로</h3><p>실적 요약과 인원 구성을 제안서 보관함에 넣습니다. 금액은 넣지 않습니다.</p><div class="row"><button class="btn" id="arP" style="background:#7A2E8E">보내기</button></div></div></div>`;
   bindSiteBar(host, RENDER.arc); host.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { UI.ym = b.dataset.m; saveUI(); setTab('rep'); });
@@ -5414,16 +5456,19 @@ const MANUAL = { user: { title: '사용자 매뉴얼', en: 'User Manual', sub: '
     { table: { head: ['영역', '비중', '계산'], rows: [['출근율', '25', '(계획 근무일 − 결근 · 병가 · 산재) ÷ 계획 근무일'], ['업무 수행률', '30', '계획이 있는 업무 항목별 실적 ÷ 계획의 평균(항목마다 100%까지)'], ['안전 이행률', '20', 'TBM 실시율과 안전점검 이행률의 평균'], ['요청 처리율', '15', '완료한 요청 ÷ 접수한 요청'], ['사건 조치율', '10', '조치를 마친 사건 ÷ 전체 사건']] } }, { tip: '측정 자료가 없는 영역은 빼고 나머지 비중으로 계산하며, 어떤 영역이 빠졌는지 리포트에 적힙니다.' }] },
   { h: '점검 · 승인 · 공개', img: 'm_check', key: ['공개 전 점검이 금액 · 법률 · 연락처 · 실명을 찾아 줍니다', '승인해야 고객사에 공개됩니다', '승인 뒤 고치면 다시 승인을 받습니다'], blocks: [
     { ol: ['「공개 전 점검」의 빨간 항목은 고쳐야 넘어갑니다. 주황 항목은 확인만 하면 됩니다.', '「검토 요청」을 누르면 승인할 사람의 메인 화면에 승인 대기로 보입니다.', '승인자는 문구를 확인하고 「승인」을 누릅니다.', '「고객사 포털에 공개」를 누르면 그 순간의 내용이 제1판으로 공개됩니다.', '공개한 뒤 고치면 작성 중으로 돌아가고, 고객사에는 이전 판이 그대로 보입니다. 다시 승인 · 공개하면 제2판이 됩니다.'] }, { warn: '점검은 정해진 낱말을 찾는 도구입니다. 돌려 말한 표현은 찾지 못하므로 승인자가 문구를 꼭 읽어야 합니다.' }] },
+  { h: '리포트를 파일로 저장하기', key: ['Word · PPT · PDF 세 형식으로 저장합니다', '「세 형식 한 번에」를 누르면 ZIP 파일 하나로 받습니다'], blocks: [
+    { table: { head: ['문서', '저장하는 곳', '형식'], rows: [['월간 서비스 리포트', '「📝 월간 리포트」 오른쪽 「진행」 카드', 'Word · PPT · PDF · 세 형식 ZIP'], ['내부 검토본(대외비)', '같은 카드의 「🔒 내부 검토본 저장」', 'Word · PPT · PDF'], ['서비스 실적 묶음', '「📚 보관함」', 'Word · PPT · PDF · 세 형식 ZIP'], ['월별 실적표', '「📚 보관함」', '엑셀'], ['고객사가 받는 리포트', '고객사 화면 위쪽', 'Word · PPT · PDF · 세 형식 ZIP']] } },
+    { ul: ['글을 더 고칠 때는 Word, 회의에서 발표할 때는 PPT, 그대로 보낼 때는 PDF가 알맞습니다.', '「공개 전 점검」에 빨간 항목이 남아 있으면 리포트가 저장되지 않습니다. 먼저 고쳐 주세요.', '안드로이드 앱에서는 파일을 만든 뒤 공유 창이 열립니다. 저장할 곳을 고르세요.'] }, { warn: '내부 검토본에는 불만 원문과 비공개 항목이 들어 있습니다. PPT의 긴 문장은 줄여 표시하므로 전문은 Word나 PDF에서 확인하세요. 고객사에 보내지 마세요.' }] },
   { h: '연동 자료 확인', img: 'm_link', key: ['프로그램별로 무엇이 들어왔는지 봅니다', '원본은 읽기만 하고 고치지 않습니다'], blocks: [
     { ul: ['「서버」: 공유 서버에서 읽었습니다. 다른 사람이 기록한 자료도 권한 범위 안에서 함께 들어옵니다.', '「이 기기」: 이 컴퓨터 브라우저에 저장된 자료입니다. 근태관리는 근태관리 프로그램을 연 적이 있는 기기에서만 읽습니다.', '「서버 준비 전」: 그 프로그램의 서버 SQL을 아직 실행하지 않았습니다.', '안전보건 이행률은 안전보건 관리 시스템에서 그 달 현황을 한 번 열어야 계산되어 넘어옵니다.'] }] },
   { h: '고객사에게 접속 권한 주기', img: 'm_acc', key: ['회사 아이디를 만들지 않고 전용 주소와 확인번호로 봅니다', '기한 · 접속 중지 · 접속 기록을 관리합니다'], blocks: [
     { ol: ['「🪪 고객사 접속」에서 볼 수 있는 사업장을 고릅니다. 한 고객사의 여러 사업장을 묶을 수 있습니다.', '고객사 이름, 담당자, 사용 기한을 넣고 만듭니다.', '한 번만 보이는 주소와 확인번호 6자리를 옮겨 적습니다.', '주소와 번호를 서로 다른 방법으로 보냅니다.', '담당자가 바뀌면 「접속 중지」를 누르고 새로 만듭니다. 누르는 순간 막힙니다.'] }, { tip: '확인번호를 10번 틀리면 30분 동안 잠깁니다. 「다시 사용」을 누르면 바로 풀립니다.' }] },
-  { h: '고객사 화면', img: 'm_client', key: ['요약 · 상세 리포트 · 요청 · 만족도 · 지난 리포트', 'PDF · Word · PPT 내려받기', '휴대폰에서도 같은 내용'], blocks: [
+  { h: '고객사 화면', img: 'm_client', key: ['요약 · 상세 리포트 · 요청 · 만족도 · 지난 리포트', 'Word · PPT · PDF 내려받기', '휴대폰에서도 같은 내용'], blocks: [
     { p: '「👁 고객사 화면」에서 공개 전에 똑같은 모습을 미리 볼 수 있습니다. 고객사 담당자가 「리포트 확인」을 누르면 포털 현황에 확인한 날짜가 표시됩니다.' }] },
   { h: '요청 · 민원과 만족도', img: 'm_req', key: ['고객사가 넣은 요청에 답변하면 바로 보입니다', '대응방안이 필요하면 고객 불만처리로 넘깁니다'], blocks: [
     { ol: ['「📨 요청·만족도」에서 「답변」을 누릅니다.', '상태와 답변을 적고 저장합니다. 완료로 바꾸면 완료일이 들어갑니다.', '「불만처리로 넘기기」를 누르면 고객 불만처리 프로그램의 기록에 내용이 채워져 들어갑니다. 그 프로그램에서 분류를 고르고 대응방안을 만듭니다.'] }] },
   { h: '보관함과 재계약 자료', img: 'm_arc', key: ['승인 · 공개한 12개월을 한 문서로 묶습니다', '엑셀 실적표와 제안서 연동'], blocks: [
-    { ul: ['「서비스 실적 묶음」: 월별 이행률 · 인력 · 안전 · 요청 처리와 주요 작업을 Word · PDF · PPT로 만듭니다.', '「월별 실적표」: 엑셀 2장(월별 지표, 업무 항목별).', '「제안서 제작시스템으로」: 실적 요약과 인원 구성을 제안서 보관함에 넣습니다. 금액은 넣지 않습니다.'] }] },
+    { ul: ['「서비스 실적 묶음」: 월별 이행률 · 인력 · 안전 · 요청 처리와 주요 작업을 Word · PPT · PDF로 만듭니다.', '「월별 실적표」: 엑셀 2장(월별 지표, 업무 항목별).', '「제안서 제작시스템으로」: 실적 요약과 인원 구성을 제안서 보관함에 넣습니다. 금액은 넣지 않습니다.'] }] },
   { h: '자주 묻는 질문', key: ['막혔을 때 먼저 확인할 것'], blocks: [
     { table: { head: ['질문', '답'], rows: [['연동 자료가 비어 있습니다', '그 프로그램에서 같은 사업장 이름으로 기록했는지, 로그인했는지 확인하세요. 그래도 비면 직접 입력할 수 있습니다.'], ['공개 단추를 눌러도 공개되지 않습니다', '로그인과 공유 서버 연결이 필요합니다. 「⚙ 사업장·설정 › 공유 서버」의 상태를 보세요.'], ['고객사가 확인번호를 잊었습니다', '번호는 다시 볼 수 없습니다. 접속을 중지하고 새로 만들어 주세요.'], ['승인한 리포트를 고치고 싶습니다', '그냥 고치면 됩니다. 작성 중으로 돌아가고 다시 승인을 받습니다.'], ['사업장이 목록에 없습니다', '「⚙ 사업장·설정」에서 추가하거나, 통합관리 콘솔의 기준정보에 등록하면 모든 프로그램에 나타납니다.']] } }] }
 ] } };
@@ -5480,21 +5525,15 @@ const MAN_RATIO = {};
 function manualSlides(kind) {
   const M = MANUAL[kind], S = []; let no = 1;
   S.push([Rc(0, 0, SLW, SLH, '0C2350'), Im(SLW * .46, 0, SLW * .54, SLH, ASSET.hero, { cover: true, alpha: .9 }), Rc(.7, 1.4, .14, 1.9, C.green),
-    T(1.0, 1.25, 6.5, .5, `${APP.org} · ${APP.ko}`, { size: 15, color: 'B9C3EC' }), T(1.0, 1.75, 6.5, 1.2, M.title, { size: 40, bold: true, color: 'FFFFFF' }),
-    T(1.0, 2.85, 6.5, .5, `${M.en} · ${APP.version}`, { size: 16, color: 'D7DEFF' }), T(1.0, 3.5, 6.3, 1, M.sub, { size: 13, color: 'B9C3EC' }),
-    Im(1.0, 5.4, 1.1, 1.1, ASSET.icon), T(2.25, 5.5, 5, .5, APP.name, { size: 14, bold: true, color: 'FFFFFF' }), T(2.25, 5.9, 5, .5, 'Designed & Developed by Rat Rae Choi', { size: 11, color: 'B9C3EC', it: true })]);
+    T(1.0, 1.25, 5.0, .5, `${APP.org} · ${APP.ko}`, { size: 15, color: 'B9C3EC' }), T(1.0, 1.75, 5.0, 1.0, M.title, { size: 40, bold: true, color: 'FFFFFF' }),
+    T(1.0, 2.85, 5.0, .5, `${M.en} · ${APP.version}`, { size: 16, color: 'D7DEFF' }), T(1.0, 3.5, 4.9, 1, M.sub, { size: 13, color: 'B9C3EC' }),
+    Im(1.0, 5.4, 1.1, 1.1, ASSET.icon), T(2.25, 5.42, 3.8, .55, APP.name.replace(' & ', ' &\n'), { size: 13, bold: true, color: 'FFFFFF' }), T(2.25, 6.02, 3.8, .4, 'Designed & Developed by Rat Rae Choi', { size: 11, color: 'B9C3EC', it: true })]);
   S.push(slideBase('목 차', ++no).concat([Im(.6, 1.3, 4, 5.3, ASSET.fig.cute_sec, { contain: true }), T(5.2, 1.25, 7.6, 5.7, M.sections.map((s, i) => `${i + 1}.  ${s.h}`).join('\n'), { size: 17, color: C.ink, line: 1.45 })]));
   M.sections.forEach((s, i) => {
-    const im = s.img && MAN_IMG[s.img], els = slideBase(`${i + 1}. ${s.h}`, ++no, M.title);
-    els.push(Rc(.45, 1.15, im ? 5.2 : 12.45, 5.75, 'EEF7F1', { r: .1 }), T(.7, 1.25, im ? 4.8 : 12, .45, '핵심', { size: 14, bold: true, color: C.greenD }), T(.75, 1.75, im ? 4.75 : 11.9, 5.0, s.key.map(k => '✔  ' + k).join('\n'), { size: 16, color: C.ink, line: 1.55 }));
-    if (im) els.push(Im(5.85, 1.15, 7.05, 5.2, im, { contain: true }), T(5.85, 6.4, 7.05, .4, '▲ ' + (MAN_CAP[s.img] || ''), { size: 10, color: C.gray, align: 'center' }));
-    S.push(els);
-    s.blocks.filter(b => b.table).forEach(b => {
-      const n = b.table.head.length, cw = n === 2 ? [3.2, 9.25] : n === 3 ? [3, 2.2, 7.25] : b.table.head.map(() => 12.45 / n);
-      S.push(slideBase(`${i + 1}. ${s.h}`, ++no, M.title).concat([Tb(.45, 1.15, 12.45, tblRows(b.table.head, b.table.rows.slice(0, 12)), cw, { size: b.table.rows.length > 7 ? 10 : 12 })]));
-    });
-    const tx = s.blocks.filter(b => b.ol || b.p || b.ul || b.tip || b.warn).map(b => b.ol ? b.ol.map((x, j) => `${j + 1}) ${x}`).join('\n') : b.ul ? b.ul.map(x => '• ' + x).join('\n') : b.tip ? '💡 ' + b.tip : b.warn ? '⚠ ' + b.warn : b.p).join('\n\n');
-    if (tx) S.push(slideBase(`${i + 1}. ${s.h}`, ++no, M.title).concat([T(.6, 1.2, 12.2, 5.8, tx, { size: tx.length > 700 ? 12 : 14, color: C.ink, line: 1.4 })]));
+    const im = s.img && MAN_IMG[s.img], items = [{ p: s.key.map(k => '✔  ' + k).join('\n'), fill: 'E3F2E8', bold: true, color: C.greenD }];
+    s.blocks.forEach(b => { if (b.p) items.push({ p: b.p }); if (b.ol) items.push({ ol: b.ol }); if (b.ul) items.push({ p: b.ul.map(x => '•  ' + x).join('\n') }); if (b.table) items.push({ table: { head: b.table.head, rows: b.table.rows, w: b.table.head.length === 2 ? [3, 9] : b.table.head.length === 3 ? [2.6, 4.4, 5.4] : null } }); if (b.tip) items.push({ p: '도움말  ' + b.tip, fill: 'FFF7E0' }); if (b.warn) items.push({ p: '주의  ' + b.warn, fill: 'FDECEA' }); });
+    const pic = im ? [Rc(5.95, 1.15, 6.95, 5.3, 'F4F6FB', { r: .06 }), Im(6.05, 1.25, 6.75, 5.1, im, { contain: true }), T(5.95, 6.5, 6.95, .35, '▲ ' + (MAN_CAP[s.img] || ''), { size: 11, color: C.gray, align: 'center' })] : [];
+    flowSlides(n => slideBase(`${i + 1}. ${s.h}`, ++no, M.title).concat(n ? [] : pic), items, im ? [{ x: .45, y: 1.15, w: 5.3, h: 5.75 }, FULL_AREA] : [FULL_AREA], im ? [16, 15, 14, 13, 12] : [18, 17, 16, 15, 14]).forEach(x => S.push(x));
   });
   return S;
 }

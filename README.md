@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="고객사 포털·월간 서비스 리포트 아이콘">
 
-**에스텍 그룹 고객사 포털·월간 서비스 리포트** · v1.0.0 · 앱 코드 `stcp`
+**에스텍 그룹 고객사 포털·월간 서비스 리포트** · v1.0.1 · 앱 코드 `stcp`
 
 불만처리 · 법률 대응 · 성과 · 안전보건 · 출입관리 기록을 사업장별로 모아 월간 리포트 초안을 만들고, 지사가 승인한 내용만 고객사에 공개합니다.
 
@@ -20,7 +20,7 @@
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/ |
 | 고객사 화면 | 같은 주소의 `client.html` — 「🪪 고객사 접속」에서 만든 전용 주소로만 열립니다 |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.0.html` |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.1.html` |
 | 안드로이드 앱 | https://github.com/sadness500-boop/S-Tec-Client-Portal-Monthly-Service-Report/releases/download/app-latest/stcp-latest.apk |
 | 윈도우 PC | https://github.com/sadness500-boop/S-Tec-Client-Portal-Monthly-Service-Report/releases/download/pc-latest/S-Tec-Client-Portal-PC-Setup.exe |
 

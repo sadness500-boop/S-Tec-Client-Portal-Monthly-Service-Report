@@ -50,21 +50,15 @@ const MAN_RATIO = {};
 function manualSlides(kind) {
   const M = MANUAL[kind], S = []; let no = 1;
   S.push([Rc(0, 0, SLW, SLH, '0C2350'), Im(SLW * .46, 0, SLW * .54, SLH, ASSET.hero, { cover: true, alpha: .9 }), Rc(.7, 1.4, .14, 1.9, C.green),
-    T(1.0, 1.25, 6.5, .5, `${APP.org} · ${APP.ko}`, { size: 15, color: 'B9C3EC' }), T(1.0, 1.75, 6.5, 1.2, M.title, { size: 40, bold: true, color: 'FFFFFF' }),
-    T(1.0, 2.85, 6.5, .5, `${M.en} · ${APP.version}`, { size: 16, color: 'D7DEFF' }), T(1.0, 3.5, 6.3, 1, M.sub, { size: 13, color: 'B9C3EC' }),
-    Im(1.0, 5.4, 1.1, 1.1, ASSET.icon), T(2.25, 5.5, 5, .5, APP.name, { size: 14, bold: true, color: 'FFFFFF' }), T(2.25, 5.9, 5, .5, 'Designed & Developed by Rat Rae Choi', { size: 11, color: 'B9C3EC', it: true })]);
+    T(1.0, 1.25, 5.0, .5, `${APP.org} · ${APP.ko}`, { size: 15, color: 'B9C3EC' }), T(1.0, 1.75, 5.0, 1.0, M.title, { size: 40, bold: true, color: 'FFFFFF' }),
+    T(1.0, 2.85, 5.0, .5, `${M.en} · ${APP.version}`, { size: 16, color: 'D7DEFF' }), T(1.0, 3.5, 4.9, 1, M.sub, { size: 13, color: 'B9C3EC' }),
+    Im(1.0, 5.4, 1.1, 1.1, ASSET.icon), T(2.25, 5.42, 3.8, .55, APP.name.replace(' & ', ' &\n'), { size: 13, bold: true, color: 'FFFFFF' }), T(2.25, 6.02, 3.8, .4, 'Designed & Developed by Rat Rae Choi', { size: 11, color: 'B9C3EC', it: true })]);
   S.push(slideBase('목 차', ++no).concat([Im(.6, 1.3, 4, 5.3, ASSET.fig.cute_sec, { contain: true }), T(5.2, 1.25, 7.6, 5.7, M.sections.map((s, i) => `${i + 1}.  ${s.h}`).join('\n'), { size: 17, color: C.ink, line: 1.45 })]));
   M.sections.forEach((s, i) => {
-    const im = s.img && MAN_IMG[s.img], els = slideBase(`${i + 1}. ${s.h}`, ++no, M.title);
-    els.push(Rc(.45, 1.15, im ? 5.2 : 12.45, 5.75, 'EEF7F1', { r: .1 }), T(.7, 1.25, im ? 4.8 : 12, .45, '핵심', { size: 14, bold: true, color: C.greenD }), T(.75, 1.75, im ? 4.75 : 11.9, 5.0, s.key.map(k => '✔  ' + k).join('\n'), { size: 16, color: C.ink, line: 1.55 }));
-    if (im) els.push(Im(5.85, 1.15, 7.05, 5.2, im, { contain: true }), T(5.85, 6.4, 7.05, .4, '▲ ' + (MAN_CAP[s.img] || ''), { size: 10, color: C.gray, align: 'center' }));
-    S.push(els);
-    s.blocks.filter(b => b.table).forEach(b => {
-      const n = b.table.head.length, cw = n === 2 ? [3.2, 9.25] : n === 3 ? [3, 2.2, 7.25] : b.table.head.map(() => 12.45 / n);
-      S.push(slideBase(`${i + 1}. ${s.h}`, ++no, M.title).concat([Tb(.45, 1.15, 12.45, tblRows(b.table.head, b.table.rows.slice(0, 12)), cw, { size: b.table.rows.length > 7 ? 10 : 12 })]));
-    });
-    const tx = s.blocks.filter(b => b.ol || b.p || b.ul || b.tip || b.warn).map(b => b.ol ? b.ol.map((x, j) => `${j + 1}) ${x}`).join('\n') : b.ul ? b.ul.map(x => '• ' + x).join('\n') : b.tip ? '💡 ' + b.tip : b.warn ? '⚠ ' + b.warn : b.p).join('\n\n');
-    if (tx) S.push(slideBase(`${i + 1}. ${s.h}`, ++no, M.title).concat([T(.6, 1.2, 12.2, 5.8, tx, { size: tx.length > 700 ? 12 : 14, color: C.ink, line: 1.4 })]));
+    const im = s.img && MAN_IMG[s.img], items = [{ p: s.key.map(k => '✔  ' + k).join('\n'), fill: 'E3F2E8', bold: true, color: C.greenD }];
+    s.blocks.forEach(b => { if (b.p) items.push({ p: b.p }); if (b.ol) items.push({ ol: b.ol }); if (b.ul) items.push({ p: b.ul.map(x => '•  ' + x).join('\n') }); if (b.table) items.push({ table: { head: b.table.head, rows: b.table.rows, w: b.table.head.length === 2 ? [3, 9] : b.table.head.length === 3 ? [2.6, 4.4, 5.4] : null } }); if (b.tip) items.push({ p: '도움말  ' + b.tip, fill: 'FFF7E0' }); if (b.warn) items.push({ p: '주의  ' + b.warn, fill: 'FDECEA' }); });
+    const pic = im ? [Rc(5.95, 1.15, 6.95, 5.3, 'F4F6FB', { r: .06 }), Im(6.05, 1.25, 6.75, 5.1, im, { contain: true }), T(5.95, 6.5, 6.95, .35, '▲ ' + (MAN_CAP[s.img] || ''), { size: 11, color: C.gray, align: 'center' })] : [];
+    flowSlides(n => slideBase(`${i + 1}. ${s.h}`, ++no, M.title).concat(n ? [] : pic), items, im ? [{ x: .45, y: 1.15, w: 5.3, h: 5.75 }, FULL_AREA] : [FULL_AREA], im ? [16, 15, 14, 13, 12] : [18, 17, 16, 15, 14]).forEach(x => S.push(x));
   });
   return S;
 }

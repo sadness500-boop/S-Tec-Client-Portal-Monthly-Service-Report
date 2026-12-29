@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "date": "2026-12-30",
-  "note": "첫 배포 — 다섯 프로그램 연동 월간 서비스 리포트 · 지사 승인 후 고객사 포털 공개 · 고객사 요청/만족도 접수",
-  "html": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.0.html",
-  "apk": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.0.apk",
+  "note": "내부 검토본 PPT · PDF 추가 — 월간 서비스 리포트 Word · PPT · PDF 한 번에 저장(ZIP) — 매뉴얼에 파일 저장 안내",
+  "html": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.1.html",
+  "apk": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.1.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Client-Portal-Monthly-Service-Report/releases/download/pc-latest/S-Tec-Client-Portal-PC-Setup.exe",
   "pc_min": "1.0.0"
 }

@@ -63,9 +63,7 @@ function repSlides(P) {
 async function outPub(P, kind) {
   const nm = pubName(P); busy(true, '리포트를 만드는 중…');
   try {
-    if (kind === 'docx') await download(await packDocx(blocksToDocx(repBlocks(P)), nm), nm + '.docx');
-    else if (kind === 'pptx') await download(await slidesToPptx(repSlides(P), nm), nm + '.pptx');
-    else await download(await blocksToPdf(repBlocks(P), nm), nm + '.pdf');
+    await saveAs3(kind, nm, () => repBlocks(P), () => repSlides(P));
     toast('리포트를 만들었습니다');
   } catch (e) { console.error(e); toast('만들지 못했습니다: ' + (e.message || e), 4500); } finally { busy(false); }
 }
