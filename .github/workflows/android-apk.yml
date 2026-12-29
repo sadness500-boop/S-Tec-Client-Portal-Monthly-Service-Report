@@ -66,7 +66,9 @@ jobs:
         run: |
           mkdir -p ~/.android && cp ../android-keystore/stcp-debug.keystore ~/.android/debug.keystore
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          # 부품 서버(Maven)가 일시적으로 거절(429)하는 경우가 있어 간격을 늘려 재시도
+          ok=0; for i in 1 2 3 4 5; do if ./gradlew assembleDebug --no-daemon; then ok=1; break; fi; echo "빌드 재시도 $i"; sleep $((i*45)); done
+          [ $ok = 1 ]
           V=${{ steps.ver.outputs.v }}
           mkdir -p ../releases
           cp app/build/outputs/apk/debug/app-debug.apk "../releases/S-Tec-Client-Portal-Monthly-Service-Report_v$V.apk"
