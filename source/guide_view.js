@@ -21,7 +21,7 @@ async function manualImgs(kind) {
     catch (e) { MAN_IMG[id] = null; }
   }));
 }
-const MAN_CAP = { m_main: '메인 화면 — 앱 아이콘 · 디오라마 · 이번 달 현황', m_dash: '포털 현황 — 사업장별 리포트 진행', m_rep: '월간 리포트 작성 — 연동 자료와 공개 스위치', m_check: '공개 전 점검', m_link: '연동 자료 — 프로그램별 원본', m_pv: '고객사 화면 미리보기', m_req: '요청 · 만족도', m_acc: '고객사 접속 권한', m_arc: '보관함 · 12개월 묶음', m_set: '사업장 · 설정', m_client: '고객사가 보는 화면 — 요약' };
+const MAN_CAP = { m_main: '메인 화면 — 앱 아이콘 · 디오라마 · 이번 달 현황', m_dash: '포털 현황 — 사업장별 리포트 진행', m_cus: '맞춤 리포트 — 조건과 업무 가감', m_hide: '비공개 · 대응 — 근거와 회신 문안', m_rep: '월간 리포트 작성 — 연동 자료와 공개 스위치', m_check: '공개 전 점검', m_link: '연동 자료 — 프로그램별 원본', m_pv: '고객사 화면 미리보기', m_req: '요청 · 만족도', m_acc: '고객사 접속 권한', m_arc: '보관함 · 12개월 묶음', m_set: '사업장 · 설정', m_client: '고객사가 보는 화면 — 요약' };
 
 /* ---------- 매뉴얼 → 문서 블록(Word·PDF) ---------- */
 function manualBlocks(kind) {

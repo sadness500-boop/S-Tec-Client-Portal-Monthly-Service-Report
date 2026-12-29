@@ -22,8 +22,8 @@ css = rd(S + 'css_common.html'); aj = lambda a: 'const ASSET=' + json.dumps(a, e
 auth = json.loads(rd(ROOT + 'auth-config.json'))
 LIBS = rd(V + 'libs.html')
 html = fill(rd(S + 'index.html'), [('<!--CSS-->', css), ('<!--LIBS-->', LIBS + '\n<script>/* ExcelJS (MIT) */\n' + scr(rd(V + 'exceljs.min.js')) + '\n</script>'), ('<!--QR-->', rd(V + 'qr.html')),
-    ('/*ASSETS*/', aj(asset)), ('/*HF*/', js('hf')), ('/*SITES*/', js('sites')), ('/*KB*/', js('kb')),
-    ('/*APP*/', js('core', 'org', 'app', 'link', 'ui', 'out_base', 'rep', 'portal', 'out', 'views', 'demo', 'media', 'guide', 'guide_view')),
+    ('/*ASSETS*/', aj(asset)), ('/*HF*/', js('hf')), ('/*SITES*/', js('sites')), ('/*KB*/', js('kb', 'cat', 'hide')),
+    ('/*APP*/', js('core', 'org', 'app', 'link', 'ui', 'out_base', 'rep', 'portal', 'out', 'cus', 'views', 'cusv', 'demo', 'media', 'guide', 'guide_view')),
     ('<!--AUTHCSS-->', rd(V + 'auth-css.html')), ('/*SUPABASE*/', rd(V + 'supabase.js')), ('/*AUTH*/', rd(V + 'auth.js')), ('/*APPACCESS*/', js('app-access'))])
 client = fill(rd(S + 'client.html'), [('<!--CSS-->', css), ('<!--LIBS-->', LIBS), ('/*ASSETS*/', aj(small)), ('/*HF*/', js('hf')),
     ('/*APP*/', js('core', 'out_base', 'rep', 'portal', 'client').replace("/*SBCFG*/{ url: '', key: '' }/*END*/", json.dumps({'url': auth['supabaseUrl'], 'key': auth['supabaseAnonKey']})))])

@@ -37,4 +37,4 @@ function loadDemo() {
   }));
   UI.F = Object.assign({}, UI.F, { ou: '' }); UI.site = 'demo1'; UI.ym = now; saveUI(); saveCP(); RAW.clear(); V.C = null;
 }
-function clearDemo(quiet) { Object.keys(CP.rep).forEach(k => { if (/^rep_demo\d/.test(k)) delete CP.rep[k]; }); ['demo1', 'demo2'].forEach(k => delete CP.cfg[k]); Object.keys(CP.inbox).forEach(k => { if (/^demo\d/.test(CP.inbox[k].site)) delete CP.inbox[k]; }); CP.demo = null; if (/^demo/.test(UI.site || '')) UI.site = ''; saveCP(); RAW.clear(); V.C = null; if (!quiet) saveUI(); }
+function clearDemo(quiet) { Object.keys(CP.cus).forEach(k => { if (/^cus_demo\d/.test(k)) delete CP.cus[k]; }); Object.keys(CP.rep).forEach(k => { if (/^rep_demo\d/.test(k)) delete CP.rep[k]; }); ['demo1', 'demo2'].forEach(k => delete CP.cfg[k]); Object.keys(CP.inbox).forEach(k => { if (/^demo\d/.test(CP.inbox[k].site)) delete CP.inbox[k]; }); CP.demo = null; if (/^demo/.test(UI.site || '')) UI.site = ''; saveCP(); RAW.clear(); V.C = null; if (!quiet) saveUI(); }

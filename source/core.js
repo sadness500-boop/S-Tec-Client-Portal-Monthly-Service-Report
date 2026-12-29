@@ -6,7 +6,7 @@ const APP = {
   name: 'S-Tec Client Portal & Monthly Service Report',
   ko: '고객사 포털·월간 서비스 리포트',
   code: 'stcp',
-  version: 'v1.0.1',
+  version: 'v1.1.0',
   build: '2026-12-30',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/',
   clientUrl: 'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/client.html',

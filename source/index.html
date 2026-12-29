@@ -29,6 +29,15 @@
 .wt input[type=number]{width:92px;text-align:right;padding:4px 7px;display:inline-block}.wt td{white-space:nowrap}
 .li{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}.li.off{opacity:.55}.li p{margin:0}.lh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lh input[type=date],.lh select{width:auto;padding:4px 7px;font-size:12.5px}.lh .warn{margin-left:auto}.lh .chk{margin:0;font-size:12.5px}
 .refd summary{cursor:pointer;font-size:12px;color:var(--mute);font-weight:700}.refd p{white-space:pre-line;font-size:12.5px;background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0 0}
+.tabs button[hidden]{display:none}
+.cjob{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:7px 11px;margin-bottom:6px}.cjob.on{border-left-color:var(--c)}.cjob .chk{min-width:148px;font-weight:700}.cjob input[type=number]{width:72px;text-align:right}.cjob select{width:auto;min-width:150px}.cjob small{color:var(--mute);margin-left:auto}
+.ct td.wn{min-width:230px;white-space:normal}.ct td.wn input{width:100%;font-weight:700;border-color:transparent;background:transparent;padding:3px 5px}.ct td.wn input:hover,.ct td.wn input:focus{border-color:var(--line);background:var(--panel)}.ct td.wn small{display:block;color:var(--mute);font-size:11.5px;padding-left:5px}.ct td.wn .pill{font-size:10px;padding:1px 7px}.ct input[type=number]{width:74px}
+.cadd select{width:auto;flex:0 0 auto}.cadd input{width:auto}
+.starb{border:0;background:none;font-size:18px;line-height:1;color:var(--line);cursor:pointer;padding:4px}.starb.on{color:#E0A100}
+#p-cus .evr{grid-template-columns:auto 48px minmax(0,1.2fr) minmax(0,1fr) auto}@media(max-width:760px){#p-cus .evr{grid-template-columns:auto 48px minmax(0,1fr) auto}#p-cus .evr input[data-cxa]{grid-column:3/-1;order:9}.cjob small{margin-left:0;flex-basis:100%}}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:9px;align-items:start}.hcard{border:1px solid var(--line);border-radius:14px;padding:9px 11px}.hcard.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}.hcard.op{grid-column:1/-1}.hh{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.hh .chk{flex:1 1 150px;font-weight:700}.hwarn{margin:7px 0 0;font-size:12.5px;font-weight:700;color:#C0392B}
+.hcard dl{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px 12px;margin:11px 0 2px;font-size:13px}.hcard dt{font-weight:800;color:var(--mute)}.hcard dd{margin:0}.hcard dd small{color:var(--mute);display:block}.hcard dd textarea,.hcard dd input:not([type=checkbox]):not([type=date]){width:100%}.hcard dd .row input:not([type=date]){width:auto}
+@media(max-width:560px){.hcard dl{grid-template-columns:1fr;gap:2px}.hcard dd{margin-bottom:8px}}
 .evr{display:grid;grid-template-columns:auto 96px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:5px}.evr small{color:var(--mute)}
 .phg{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.phg figure{margin:0;width:196px;border:2px solid var(--line);border-radius:14px;padding:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:4px}.phg figure.on{border-color:var(--gr)}.phg img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.phg label.chk,.phg figure input:not([type=checkbox]),.phg figure .btn{grid-column:1/-1;margin:0}.phg figure input:not([type=checkbox]){font-size:12px;padding:5px 7px}
 .bigv{font-size:42px;font-weight:850;letter-spacing:-.04em;line-height:1.15}.lk{display:flex;justify-content:space-between;gap:8px;font-size:12.8px;padding:4px 0;border-bottom:1px dashed var(--line)}
@@ -59,15 +68,15 @@
     <div class="hero-top">
       <span class="eyebrow"><i></i>Client Portal &amp; Monthly Service Report</span>
       <div class="hi" id="heroHi">안녕하세요</div>
-      <h1>현장의 한 달을 <em>고객사가 읽는 리포트</em>로</h1>
-      <div class="meta">불만처리 · 법률 대응 · 성과 · 안전보건 · 출입관리 기록을 모아 초안을 만들고, 지사가 승인한 내용만 고객사 포털에 공개합니다.</div>
+      <h1>업종과 직종에 맞춘 <em>일간 · 주간 · 월간 리포트</em></h1>
+      <div class="meta">사업장 규모와 투입 인원에 맞는 업무를 채우고, 보여 줄 내용은 고객사용 문서로, 보여 주지 않을 내용은 법적 근거와 대응 문안으로 만듭니다.</div>
     </div>
     <div class="hero-mid">
-      <div class="stcol"><div class="stat"><small>고객사 공개</small><b id="stPub">0</b><i id="stPub2"></i></div><div class="stat"><small>승인 대기</small><b id="stWait">0건</b><i id="stWait2"></i></div></div>
+      <div class="stcol"><div class="stat"><small id="stPubL">고객사 공개</small><b id="stPub">0</b><i id="stPub2"></i></div><div class="stat"><small>승인 대기</small><b id="stWait">0건</b><i id="stWait2"></i></div></div>
       <figure class="hero-art"><img id="heroImg" alt="고객사 포털·월간 서비스 리포트 디오라마 — 고객사 포털과 리포트 발송 · 리포트 분석과 검증 · 고객사 브리핑과 전달" fetchpriority="high"></figure>
-      <div class="stcol"><div class="stat"><small>답변할 고객 요청</small><b id="stReq">0건</b><i id="stReq2"></i></div><div class="stat"><small>평균 서비스 이행률</small><b id="stSla">-</b><i id="stSla2"></i></div></div>
+      <div class="stcol"><div class="stat"><small id="stReqL">답변할 고객 요청</small><b id="stReq">0건</b><i id="stReq2"></i></div><div class="stat"><small>평균 서비스 이행률</small><b id="stSla">-</b><i id="stSla2"></i></div></div>
     </div>
-    <div class="hero-act"><button class="cta" type="button" data-go="rep">📝 이 달 리포트 만들기</button><button class="cta l" type="button" data-go="pv">👁 고객사 화면</button><button class="cta l" type="button" data-go="req">📨 고객사 요청</button><button class="cta l" type="button" data-go="arc">📚 12개월 실적</button></div>
+    <div class="hero-act"><button class="cta" type="button" data-go="cus">🧩 맞춤 리포트 만들기</button><button class="cta l" type="button" data-go="rep">📝 실적 기반 월간 리포트</button><button class="cta l" type="button" data-go="link">🔗 연동 자료</button><button class="cta l" type="button" data-go="arc">📚 12개월 실적</button></div>
   </section>
 
   <section class="mediarow" aria-label="현장 영상">
@@ -90,10 +99,10 @@
       <h3>리포트가 <em>고객사에 닿기까지</em></h3>
       <p>용역 업무는 문제가 없을수록 눈에 띄지 않습니다. 매달 한 일을 숫자와 사진으로 보여 주면 재계약 때 근거가 됩니다.</p>
       <div class="prin">
-        <div><b>① 모으기</b><small>다섯 프로그램과 근태 · 인원명부의 이 달 기록</small></div>
-        <div><b>② 다듬기</b><small>고객사가 읽을 문구와 대표 사진 고르기</small></div>
-        <div><b>③ 승인</b><small>금액 · 법률 · 실명 점검 후 지사 승인</small></div>
-        <div><b>④ 공개</b><small>고객사 확인 · 요청 · 만족도 받기</small></div>
+        <div><b>① 모으기</b><small>업종 · 직종 업무 표준과 다섯 프로그램의 기록</small></div>
+        <div><b>② 다듬기</b><small>사업장과 인원에 맞게 업무 가감</small></div>
+        <div><b>③ 확인</b><small>실제로 한 업무만 실적으로 확인</small></div>
+        <div><b>④ 전달</b><small>Word · PPT · PDF 저장과 비공개 대응서</small></div>
       </div>
       <div class="spiform"><b>항상 비공개</b> 급여 · 단가 · 견적 · 손익, 불만 대응방안, 법률 검토 내용, 방문자 이름 · 연락처 · 차량번호<br><span class="hint">서비스 이행률 = 출근율 25 + 업무 수행률 30 + 안전 이행률 20 + 요청 처리율 15 + 사건 조치율 10 (측정된 영역만)</span></div>
       <h3 style="font-size:14.5px;margin-top:4px">리포트에 연결된 프로그램</h3>
@@ -102,7 +111,8 @@
   </section>
 
   <nav class="tabs" role="tablist" aria-label="메뉴">
-    <button role="tab" data-tab="dash" aria-selected="true">📊 포털 현황</button>
+    <button role="tab" data-tab="dash" aria-selected="true">📊 리포트 현황</button>
+    <button role="tab" data-tab="cus" aria-selected="false">🧩 맞춤 리포트</button>
     <button role="tab" data-tab="rep" aria-selected="false">📝 월간 리포트</button>
     <button role="tab" data-tab="link" aria-selected="false">🔗 연동 자료</button>
     <button role="tab" data-tab="pv" aria-selected="false">👁 고객사 화면</button>
@@ -113,6 +123,7 @@
   </nav>
 
   <section class="pane on" id="p-dash"></section>
+  <section class="pane" id="p-cus"></section>
   <section class="pane" id="p-rep"></section>
   <section class="pane" id="p-link"></section>
   <section class="pane" id="p-pv"></section>

@@ -15,6 +15,8 @@ function saveCP() {                                             // 로그인 시
   catch (e) { toast('이 기기 저장 공간이 부족합니다 — 「⚙ 사업장·설정 › 백업」 후 오래된 리포트 사진을 줄여 주세요', 5000); }
 }
 function storeBytes() { try { return (localStorage.getItem(CP_KEY) || '').length * 2; } catch (e) { return 0; } }
+/* 고객사 접속(포털) — 기본은 꺼짐: 고객사에는 에스텍이 만든 파일로만 전달. 켜려면 「⚙ 사업장·설정」 */
+const portalOn = () => !!CP.portal, PORTAL_TABS = ['pv', 'req', 'acc'];
 const whoAmI = () => (UI.manager && [UI.manager.title, UI.manager.name].filter(Boolean).join(' ')) || '';
 
 /* ---------- 월 ---------- */
@@ -49,7 +51,7 @@ function putRep(r, act) {
   CP.rep[r.id] = r; saveCP(); queueShare(r.id); return true;
 }
 /* 내용을 고치면 승인은 다시 받아야 함(공개본은 새로 공개할 때까지 그대로) */
-function touchRep(r) { if (['rev', 'ok', 'pub'].includes(r.st)) { r.st = 'draft'; toast('내용이 바뀌어 「작성 중」으로 돌아갔습니다 — 다시 승인하면 새 판으로 공개됩니다', 3800); return true; } return false; }
+function touchRep(r) { delete r.sent; if (['rev', 'ok', 'pub'].includes(r.st)) { r.st = 'draft'; toast('내용이 바뀌어 「작성 중」으로 돌아갔습니다 — 다시 승인하면 새 판으로 공개됩니다', 3800); return true; } return false; }
 
 /* 접수함(고객사 요청 · 만족도 · 열람 확인) */
 function inboxOf(site, kind) { return Object.values(CP.inbox).filter(x => (!site || x.site === site) && (!kind || x.kind === kind)).sort((a, b) => a.d < b.d ? 1 : -1); }
@@ -154,6 +156,7 @@ const noFn = e => /PGRST202|could not find the function|does not exist|schema ca
 function queueShare(id, del) { (del ? SHARE.del : SHARE.q).add(id); if (del) SHARE.q.delete(id); clearTimeout(SHARE.t); SHARE.t = setTimeout(flushShare, 2500); }
 function rowOf(id) {
   if (/^cfg_/.test(id)) { const k = id.slice(4), s = SITE[k]; return s && !s.sample ? { id, kind: 'cfg', site_key: k, site_name: s.name, ou: siteOu(s), ym: '', data: CP.cfg[k] || {} } : null; }
+  if (/^cus_/.test(id)) { const c = CP.cus[id], s = c && SITE[c.site]; return c && s && !s.sample ? { id, kind: 'rep', site_key: c.site, site_name: s.name, ou: siteOu(s), ym: c.ym, data: c } : null; }
   const r = CP.rep[id], s = r && SITE[r.site]; return r && s && !s.sample ? { id, kind: 'rep', site_key: r.site, site_name: s.name, ou: siteOu(s), ym: r.ym, data: Object.assign({}, r, { pub: undefined }) } : null;
 }
 async function flushShare() {
@@ -173,6 +176,7 @@ async function pullShare(quiet) {
     const rows = await rpc('cp_list', { p_from: ymAdd(ymNow(), -14), p_to: ymAdd(ymNow(), 1) });
     (rows || []).forEach(x => {
       if (x.kind === 'cfg') { const c = CP.cfg[x.site_key]; if (!c || (c.at || '') < (x.data.at || '')) { CP.cfg[x.site_key] = x.data; n++; } return; }
+      if (/^cus_/.test(x.id)) { const c = CP.cus[x.id]; if (x.data && Array.isArray(x.data.items) && (!c || (c.at || '') < (x.data.at || ''))) { CP.cus[x.id] = x.data; n++; } return; }
       const c = CP.rep[x.id]; if (!c || (c.at || '') < (x.data.at || '')) { CP.rep[x.id] = x.data; n++; }
       const r = CP.rep[x.id]; if (r) { r.rv = x.rv; r.pubAt = x.pub_at; r.pubBy = x.pub_by; if (!x.pub && r.st === 'pub') r.st = 'ok'; if (x.pub) r.pub = x.pub; else delete r.pub; }
     });
@@ -182,7 +186,7 @@ async function pullShare(quiet) {
   } catch (e) { if (noFn(e)) { SHARE.ok = false; if (!quiet) toast('공유 서버가 아직 준비되지 않았습니다 — server/supabase_stcp.sql 실행 필요', 4500); } else if (!quiet) toast('서버에서 받지 못했습니다: ' + (e.message || e), 4500); }
   renderShareState(); return n;
 }
-async function pushAllShare() { Object.keys(CP.rep).forEach(i => SHARE.q.add(i)); Object.keys(CP.cfg).forEach(k => SHARE.q.add('cfg_' + k)); SHARE.ok = null; await flushShare(); }
+async function pushAllShare() { Object.keys(CP.rep).concat(Object.keys(CP.cus)).forEach(i => SHARE.q.add(i)); Object.keys(CP.cfg).forEach(k => SHARE.q.add('cfg_' + k)); SHARE.ok = null; await flushShare(); }
 function shareText() { return !sbClient() ? '로그인 전 — 이 기기에 저장' : SHARE.ok === false ? '서버 준비 전(SQL 실행 필요) — 이 기기 + 계정 동기화' : SHARE.ok ? `공유 서버 연결됨${SHARE.last ? ' · ' + kstHM(SHARE.last) + ' 저장' : ''}` : '확인 중'; }
 const kstHM = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Seoul' }); };
 const kstDT = iso => { const d = new Date(iso); return isNaN(d) ? '-' : d.toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16); };
@@ -191,7 +195,7 @@ function renderShareState() { const el = $('#shareState'); if (el) el.textConten
 /* 승인 · 공개 */
 function setSt(r, st, act) { if (roBlock(r.site)) return false; r.st = st; if (st === 'ok') { r.okBy = whoAmI(); r.okAt = new Date().toISOString(); } return putRep(r, act || st); }
 async function publishRep(r) {
-  const s = SITE[r.site] || {}; if (roBlock(r.site)) return false;
+  const s = SITE[r.site] || {}; if (roBlock(r.site)) return false; if (!portalOn()) { toast('고객사 접속 기능이 꺼져 있습니다 — 파일로 저장해 전달하세요'); return false; }
   if (!['ok', 'pub'].includes(r.st)) { toast('먼저 승인해야 공개할 수 있습니다'); return false; }
   if (precheck(r).some(x => x.lv === 'block')) { toast('「공개 전 점검」의 빨간 항목을 먼저 고쳐 주세요'); return false; }
   const P = pubOf(r), done = x => { r.pub = P; r.rv = x.rv; r.pubAt = x.at; r.pubBy = x.by; setSt(r, 'pub', 'pub'); };

@@ -2,9 +2,19 @@
 
 <img src="icons/icon-192.png" width="96" alt="고객사 포털·월간 서비스 리포트 아이콘">
 
-**에스텍 그룹 고객사 포털·월간 서비스 리포트** · v1.0.1 · 앱 코드 `stcp`
+**에스텍 그룹 고객사 포털·월간 서비스 리포트** · v1.1.0 · 앱 코드 `stcp`
 
-불만처리 · 법률 대응 · 성과 · 안전보건 · 출입관리 기록을 사업장별로 모아 월간 리포트 초안을 만들고, 지사가 승인한 내용만 고객사에 공개합니다.
+업종 · 규모 · 직종 · 인원에 맞는 일간 · 주간 · 월간 서비스 리포트를 만들어 파일(Word · PPT · PDF)로 고객사에 전달합니다. 고객사 접속 기능은 기본으로 꺼져 있습니다.
+
+## 맞춤 리포트
+
+1. 업종 12개, 규모 4단계, 직종 6개와 인원 · 근무 형태를 고르면 업무 표준과 횟수가 채워집니다.
+2. 맞지 않는 업무는 빼고, 횟수를 고치고, 새 업무를 더합니다.
+3. 실적은 연동 기록, 직접 입력, 담당자의 수행 확인에서만 나옵니다. 확인하지 않은 업무는 「운영 계획」으로 표시됩니다.
+4. 보여 주지 않을 내용은 법적 근거 · 대신 줄 자료 · 회신 문안 · 연계 프로그램을 담은 「비공개 항목 대응서」로 따로 저장합니다.
+5. 사건 · 사고를 뺀 리포트는 고객사에 따로 알린 날짜와 방법을 적어야 저장됩니다.
+
+업무 표준 횟수는 내부 기준안입니다. 계약서와 과업지시서가 우선합니다. 법령 요지는 참고용입니다.
 
 ## 처음 한 번 할 일
 
@@ -19,8 +29,8 @@
 | 구분 | 주소 |
 |---|---|
 | 웹 버전 | https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/ |
-| 고객사 화면 | 같은 주소의 `client.html` — 「🪪 고객사 접속」에서 만든 전용 주소로만 열립니다 |
-| 파일 하나로 여는 배포본 | `releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.1.html` |
+| 고객사 화면(기본 꺼짐) | 같은 주소의 `client.html` — 「🪪 고객사 접속」에서 만든 전용 주소로만 열립니다 |
+| 파일 하나로 여는 배포본 | `releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.1.0.html` |
 | 안드로이드 앱 | https://github.com/sadness500-boop/S-Tec-Client-Portal-Monthly-Service-Report/releases/download/app-latest/stcp-latest.apk |
 | 윈도우 PC | https://github.com/sadness500-boop/S-Tec-Client-Portal-Monthly-Service-Report/releases/download/pc-latest/S-Tec-Client-Portal-PC-Setup.exe |
 

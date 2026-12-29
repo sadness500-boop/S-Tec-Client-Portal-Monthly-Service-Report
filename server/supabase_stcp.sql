@@ -22,7 +22,7 @@ begin
     insert into public.program_registry (code, name, full_name, url, icon, color, sort, uses_access, version, note)
     values ('stcp', '고객사 포털·월간 서비스 리포트', 'S-Tec Client Portal & Monthly Service Report',
             'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/',
-            'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/icons/icon-192.png', '#0E4C7A', 101, true, '1.0.1',
+            'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/icons/icon-192.png', '#0E4C7A', 101, true, '1.1.0',
             '성과 · 안전 · 출입 · 불만 연동 월간 리포트 · 지사 승인 후 고객사 공개 · 고객사 요청 접수')
     on conflict (code) do update set name = excluded.name, url = excluded.url, icon = excluded.icon, full_name = excluded.full_name,
       color = excluded.color, note = excluded.note, uses_access = excluded.uses_access, version = excluded.version;

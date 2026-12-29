@@ -1,9 +1,9 @@
 {
-  "version": "1.0.1",
+  "version": "1.1.0",
   "date": "2026-12-30",
-  "note": "내부 검토본 PPT · PDF 추가 — 월간 서비스 리포트 Word · PPT · PDF 한 번에 저장(ZIP) — 매뉴얼에 파일 저장 안내",
-  "html": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.1.html",
-  "apk": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.0.1.apk",
+  "note": "맞춤 리포트(일간 · 주간 · 월간) — 업종 · 직종 · 규모 · 인원별 업무 표준, 업무 가감, 수행 확인 · 비공개 항목 대응서(법적 근거 · 회신 문안) · 고객사 접속 기본 꺼짐",
+  "html": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.1.0.html",
+  "apk": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.1.0.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Client-Portal-Monthly-Service-Report/releases/download/pc-latest/S-Tec-Client-Portal-PC-Setup.exe",
   "pc_min": "1.0.0"
 }
