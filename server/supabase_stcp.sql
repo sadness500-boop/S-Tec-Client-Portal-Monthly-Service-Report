@@ -4,7 +4,7 @@
 --
 --  ● 어디에 실행하나요?  통합 로그인 Supabase 프로젝트(mnsuebexlzhvomxhrear) → SQL Editor → 이 파일 전체 붙여넣기 → Run
 --  ● 무엇을 하나요?
---    1) 통합관리 시스템 「프로그램 등록부」(program_registry)에 고객사 포털(stcp)을 16번째 카드로 등록
+--    1) 통합관리 시스템 「프로그램 등록부」(program_registry)에 고객사 포털(stcp)을 「성과 관리 시스템」 다음 카드로 등록
 --    2) cp_records  월간 리포트 · 사업장 설정 — 관리범위(조직별 수정/보기) 안에서만 읽고 씀. 공개본(pub)은 cp_publish 로만 바뀜
 --    3) cp_links    고객사 담당자 접속 권한(주소 + 확인번호 6자리) — 원문은 저장하지 않고 SHA-256 해시만, 기한 · 즉시 중지 · 10회 틀리면 30분 잠금
 --    4) cp_inbox    고객사가 포털에서 직접 넣은 요청 · 만족도 · 열람 확인
@@ -22,7 +22,7 @@ begin
     insert into public.program_registry (code, name, full_name, url, icon, color, sort, uses_access, version, note)
     values ('stcp', '고객사 포털·월간 서비스 리포트', 'S-Tec Client Portal & Monthly Service Report',
             'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/',
-            'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/icons/icon-192.png', '#0E4C7A', 116, true, '1.0.0',
+            'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/icons/icon-192.png', '#0E4C7A', 101, true, '1.0.1',
             '성과 · 안전 · 출입 · 불만 연동 월간 리포트 · 지사 승인 후 고객사 공개 · 고객사 요청 접수')
     on conflict (code) do update set name = excluded.name, url = excluded.url, icon = excluded.icon, full_name = excluded.full_name,
       color = excluded.color, note = excluded.note, uses_access = excluded.uses_access, version = excluded.version;
