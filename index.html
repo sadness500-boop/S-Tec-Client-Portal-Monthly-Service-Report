@@ -3846,7 +3846,7 @@ const APP = {
   name: 'S-Tec Client Portal & Monthly Service Report',
   ko: '고객사 포털·월간 서비스 리포트',
   code: 'stcp',
-  version: 'v1.1.0',
+  version: 'v1.1.1',
   build: '2026-12-30',
   shareUrl: 'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/',
   clientUrl: 'https://sadness500-boop.github.io/S-Tec-Client-Portal-Monthly-Service-Report/client.html',
@@ -4457,6 +4457,23 @@ function mergeRows(a, b) { const m = new Map(); a.concat(b).forEach(x => { if (!
 const anyDate = t => { const m = /(20\d\d)\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/.exec(String(t || '')); return m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : ''; };
 
 const caseHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+/* 통합 로그인 「내 기록 동기화」(sync_pull) — 다른 기기에서 쓴 성과 · 안전보건 · 출입 · 불만 · 법률 기록을 이 기기에서도 리포트에 씀 (5분 동안 다시 받지 않음) */
+let SYNCED = null, SYNCED_AT = 0;
+async function syncedAll(force) {
+  if (SYNCED && !force && Date.now() - SYNCED_AT < 3e5) return SYNCED;
+  const out = {}; if (!sbClient()) return (SYNCED = out);
+  try { const all = await rpc('sync_pull'); (all || []).forEach(z => { if (z && z.k && /^(stec_pm_data|stec_sh_data|stec_ac_data|stcr_hist|stlr_hist)$/.test(z.k)) out[z.k] = z.v; }); SYNCED = out; SYNCED_AT = Date.now(); }
+  catch (e) { SYNCED = SYNCED || out; }
+  return SYNCED;
+}
+/* 두 저장본을 합침 — 같은 기록은 고친 시각(at)이 늦은 쪽 */
+function mergeStore(a, b, keys) {
+  a = a && typeof a === 'object' ? a : {}; b = b && typeof b === 'object' ? b : {}; const o = Object.assign({}, b, a);
+  keys.forEach(k => { const m = Object.assign({}, b[k] || {}); Object.entries(a[k] || {}).forEach(([id, x]) => { const y = m[id]; if (!y || String((x && x.at) || '') >= String(y.at || '')) m[id] = x; }); o[k] = m; });
+  o.usites = [].concat(a.usites || [], (b.usites || []).filter(u => !(a.usites || []).some(v => v.key === u.key)));
+  return o;
+}
+function mergeHist(a, b) { a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : []; const seen = new Set(a.map(h => h && h.at)); return a.concat(b.filter(h => h && !seen.has(h.at))); }
 /* 월 원본 — 한 번 받아 두고 사업장마다 나눠 씀 */
 const RAW = new Map();
 async function loadMonth(ym, force) {
@@ -4474,12 +4491,14 @@ async function loadMonth(ym, force) {
     srv('stac', 'ac_list', { p_kind: 'visits', p_from: r.from, p_to: r.to }, x => Object.assign({ id: x.id }, x.data, { _s: resolveSite((x.data || {}).site, (x.data || {}).siteName) })),
     srv('stcr', 'cp_case_list', { p_from: r.from, p_to: r.to }, x => ({ id: x.id, app: x.app, d: x.d, names: (x.data || {}).names || [], content: (x.data || {}).content || '', demand: (x.data || {}).demand || '', portalId: (x.data || {}).portalId || '', _s: resolveSite('b' + x.site_id, x.client) }))
   ]);
-  const L = lsJson('stec_pm_data') || {}, H = lsJson('stec_sh_data') || {}, A = lsJson('stec_ac_data') || {};
+  /* 안정화: 이 기기에 없거나 오래된 다른 프로그램 기록은 통합 로그인 「내 기록 동기화」(PC · 휴대폰 · 태블릿 공통)에서 보충 */
+  const SY = await syncedAll(force);
+  const L = mergeStore(lsJson('stec_pm_data'), SY.stec_pm_data, ['recs', 'iss', 'csat']), H = mergeStore(lsJson('stec_sh_data'), SY.stec_sh_data, ['tbm', 'chk', 'ev', 'op', 'edu', 'co', 'ra']), A = mergeStore(lsJson('stec_ac_data'), SY.stec_ac_data, ['visits']);
   const pmL = loc('stpm', [].concat(Object.values(L.recs || {}).map(x => Object.assign({}, x, { _k: 'rec' })), Object.values(L.iss || {}).map(x => Object.assign({}, x, { _k: 'iss' })), Object.values(L.csat || {}).map(x => Object.assign({}, x, { _k: 'csat' })))
     .filter(x => notSample(x) && inYm(x.d, ym)).map(x => fix(x, x.site, (userSiteName(L, x.site)))));
   const shL = loc('stsh', ['tbm', 'chk', 'ev', 'op', 'edu', 'co', 'ra'].flatMap(k => Object.values(H[k] || {}).map(x => Object.assign({}, x, { _k: k }))).filter(x => notSample(x) && inYm(x.d, ym)).map(x => fix(x, x.site, userSiteName(H, x.site))));
   const acL = loc('stac', Object.values(A.visits || {}).filter(x => notSample(x) && inYm(x.d, ym)).map(x => fix(x, x.site, x.siteName)));
-  const hist = (key, app) => (lsJson(key) || []).map((h, i) => { const f = h.f || {}; return { id: `${app}_l${i}_${h.at}`, app, d: anyDate(f.recvDate) || anyDate(h.at), names: h.names || [], content: app === 'stcr' ? f.content || '' : '', demand: app === 'stcr' ? f.demand || '' : '', portalId: f.portalId || '', _s: resolveSite(h.siteId ? 'b' + h.siteId : '', h.client) }; }).filter(x => inYm(x.d, ym));
+  const hist = (key, app) => mergeHist(lsJson(key), SY[key]).map((h, i) => { const f = h.f || {}; return { id: `${app}_l${i}_${h.at}`, app, d: anyDate(f.recvDate) || anyDate(h.at), names: h.names || [], content: app === 'stcr' ? f.content || '' : '', demand: app === 'stcr' ? f.demand || '' : '', portalId: f.portalId || '', _s: resolveSite(h.siteId ? 'b' + h.siteId : '', h.client) }; }).filter(x => inYm(x.d, ym));
   const crL = loc('stcr', hist('stcr_hist', 'stcr')), lrL = loc('stlr', hist('stlr_hist', 'stlr'));
   src.stlr = Object.assign({}, src.stlr, src.stcr && src.stcr.srv ? { srv: true } : {}, src.stcr && src.stcr.err ? { err: src.stcr.err } : {});
   // 불만 · 법률: 서버와 이 기기에 같은 건이 있으면 한 번만

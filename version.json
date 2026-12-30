@@ -1,9 +1,9 @@
 {
-  "version": "1.1.0",
-  "date": "2026-12-30",
-  "note": "맞춤 리포트(일간 · 주간 · 월간) — 업종 · 직종 · 규모 · 인원별 업무 표준, 업무 가감, 수행 확인 · 비공개 항목 대응서(법적 근거 · 회신 문안) · 고객사 접속 기본 꺼짐",
-  "html": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.1.0.html",
-  "apk": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.1.0.apk",
+  "version": "1.1.1",
+  "date": "2026-12-31",
+  "note": "연동 안정화 — 성과 · 안전보건 · 출입 · 불만 · 법률 기록을 다른 기기(PC · 휴대폰 · 태블릿)에서 쓴 것까지 통합 로그인 동기화로 받아 리포트에 반영",
+  "html": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.1.1.html",
+  "apk": "releases/S-Tec-Client-Portal-Monthly-Service-Report_v1.1.1.apk",
   "pc": "https://github.com/sadness500-boop/S-Tec-Client-Portal-Monthly-Service-Report/releases/download/pc-latest/S-Tec-Client-Portal-PC-Setup.exe",
   "pc_min": "1.0.0"
 }
